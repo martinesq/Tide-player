@@ -41,8 +41,7 @@
     "ytmusic"
   ],
   "author": {
-    "name": "martinesq",
-    "email": "martinesquivel207@gmail.com"
+    "name": "martinesq"
   },
   "license": "AGPL-3.0-or-later",
   "dependencies": {
