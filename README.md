@@ -1,244 +1,49 @@
 <div align="center">
-  <img src="public/orchard-logo.png" alt="Tide logo" width="128">
+  <img src="assets/icon/icon.png" alt="Tide logo" width="128">
 
 # Tide
 
-**A power-user desktop client for YouTube Music.**
+**A native desktop client for YouTube Music and SoundCloud.**
 
-Real shuffle, Best Mix queue sorting, smart crossfade, advanced audio controls, Replay, Tide Connect, listening parties, lyrics, Last.fm, Discord Rich Presence, and more.
+[![Latest release](https://img.shields.io/github/v/release/martinesq/Tide-player?display_name=tag&sort=semver&include_prereleases)](https://github.com/martinesq/Tide-player/releases)
+[![Platforms](https://img.shields.io/badge/platforms-Windows-informational)](https://github.com/martinesq/Tide-player/releases)
 
-[![Latest release](https://img.shields.io/github/v/release/martinesq/Tide-player?display_name=tag\&sort=semver)](https://github.com/martinesq/Tide-player/releases/latest)
-[![License](https://img.shields.io/github/license/martinesq/Tide-player)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platforms-Windows-informational)](https://github.com/martinesq/Tide-player/releases/latest)
+[Download](https://github.com/martinesq/Tide-player/releases) · [Report an issue](https://github.com/martinesq/Tide-player/issues)
 
-[Download Tide](https://github.com/martinesq/Tide-player/releases/latest) · [Report an issue](https://github.com/martinesq/Tide-player/issues) · [View the source](https://github.com/martinesq/Tide-player)
-
+<img src="screenshots/home.png" alt="Tide's Home" width="800">
 </div>
 
-Tide is an independent fork of [Orchard](https://github.com/sfg5453/orchard) by SFG545, kept as its own project rather than tracking Orchard's upstream releases. It is licensed under the same AGPL-3.0-or-later terms as the original project.
-
----
-
-Tide is an open-source, unofficial YouTube Music desktop client built for people who want more control over playback, queues, audio, discovery, and connected devices than the website provides.
-
-It signs in through an embedded browser session and uses browser-backed InnerTube requests to access YouTube Music. Orchard is not affiliated with or endorsed by YouTube or Google.
-
-## Why Orchard?
-
-* **A better queue:** true shuffle, persistent playback state, autoplay, queue history, and **Best Mix** sorting using BPM and musical-key data.
-* **A serious audio stack:** smart or fixed crossfade, automatic EQ, a manual ten-band equalizer, dynamic leveling, per-track gain memory, output-device routing, and a live spectrum.
-* **Built for desktop:** media keys, tray controls, fullscreen playback, Discord Rich Presence, Last.fm scrobbling, local song caching, and automatic updates.
-* **More ways to listen:** local Replay statistics, Release Radar, personalized radio, listening parties, Orchard Connect, live-show discovery, lyrics, and shareable song links.
+Tide 5 is written in Rust: one process and one window, with no Electron. A WebView2 window is opened only to sign in and to play SoundCloud's protected tracks. Tide is unofficial and is not affiliated with or endorsed by YouTube, Google or SoundCloud.
 
 ## Features
 
-### Playback and queues
+* YouTube Music, SoundCloud or both at once, with a queue for each
+* Best Mix queue sorting and beat-matched smart crossfade, analysed on your computer
+* Listening parties, Tide Connect (control from your phone)
+* Synced lyrics, SoundCloud comments as the song reaches them
+* Ten-band equalizer, Last.fm, ListenBrainz, Discord Rich Presence
+* Your own colours and gradients, themes and app icons
 
-* Real shuffle, repeat, autoplay, queue history, and persistent queue restore
-* **Best Mix** queue ordering with local analysis and catalog BPM/key metadata
-* Smart and fixed crossfade modes with transition planning
-* Audio and video playback with media keys, desktop controls, tray behavior, and fullscreen mode
-* Sleep timer and playback-history tracking
-* Song Cache for replaying tracks from disk and prefetching the active queue
+## Install
 
-### Orchard Audio Engine
+Get `tide-rust-setup-<version>.exe` from [Releases](https://github.com/martinesq/Tide-player/releases). The installer is not signed, so Windows may warn you.
 
-* Automatic EQ and manual ten-band EQ
-* Built-in presets and profile import/export
-* Dynamic leveling and remembered per-track gain
-* Live spectrum visualization
-* Output-device routing
-* Native audio analysis through an N-API addon
+If Tide 4 (Electron) is installed, the installer removes the program and keeps your data. On first launch Tide offers to import your settings, pins and history; sign in again.
 
-### Smart Crossfade
-
-Orchard reproduces beat-matched, phrase-aligned AutoMix transitions with 3-phase volume curves, progressive filter sweeps, downbeat quantization, and bass swaps — inspired by [Apple Music's AutoMix](https://x.com/actuallyaridan/status/1936085699104473205).
-
-https://github.com/user-attachments/assets/96391b60-1b48-4be7-aec3-eb0cd9ea6960
-
-### Library and discovery
-
-* Home, search, library, playlist, album, artist, podcast, and expanded-section browsing
-* Pins, personalized radio, recently played, and Release Radar
-* Local Replay summaries for top tracks, artists, albums, and listening time
-* Nearby live-show discovery powered by Ticketmaster
-* Synced and unsynced lyrics with provider status
-
-### Social and connected listening
-
-* Peer-to-peer listening parties with synchronized playback and host-controlled queues
-* Orchard Connect for approved LAN-paired web and Android controllers
-* Discord Rich Presence, including animated artwork when available
-* Last.fm now-playing updates and scrobbling
-* Optional YouTube listening-history updates
-* Shareable Orchard Song Links for songs and collections
-
-### Appearance and reliability
-
-* Immersive artwork backgrounds, OLED mode, system-theme following, and artwork-derived accents
-* Installable artist packs with custom artwork, layouts, aliases, and page effects
-* Account switching and cached sign-in restore
-* Setup checks, diagnostics, backup/restore, and private support reports
-* Automatic update checks for bundled desktop packages
-
-## Download
-
-Get the latest release from **[github.com/martinesq/Tide-player/releases](https://github.com/martinesq/Tide-player/releases/latest)**.
-
-| Platform | Available packages |
-| -------- | ------------------- |
-| Windows  | NSIS installer       |
-
-Tide auto-updates installed copies from this repo's GitHub Releases.
-
-> [!NOTE]
-> Current Windows builds are unsigned. Your operating system may display a warning during the first launch. Only install Tide from this repository's Releases page.
-
-## Building from source
-
-### Requirements
-
-* Node.js 24 and npm
-* Rust (for the native media crate)
-* Python
-* A C++17 toolchain supported by `node-gyp`
-
-Clone the repository and install the locked dependencies:
+## Build
 
 ```bash
-git clone https://github.com/martinesq/Tide-player.git
-cd Tide-player
-npm ci
+cargo build --release
 ```
 
-Run Orchard in development mode:
+Copy `assets/models/*.onnx` to `target/release/models/`. The installer is built with Inno Setup: `iscc installer\tide-rust.iss`.
 
-```bash
-npm run dev
-```
+## Credits and licence
 
-This builds the native audio analyzer, starts Vite on `127.0.0.1:5173`, and launches Electron against the development server.
+* Tide is a fork of [Orchard](https://github.com/sfg5453/orchard) by SFG545, AGPL-3.0-or-later. Code ported from it keeps that licence ([LICENSE-AGPL](LICENSE-AGPL)).
+* The native app is built on ytm-rs by grapedjuice, GPL-3.0 ([LICENSE](LICENSE)), and has been modified from it.
+* Modifications Copyright © 2026 martinesq.
 
-Build the complete application:
+This program is distributed without any warranty.
 
-```bash
-npm run build
-```
-
-Run the test suite:
-
-```bash
-npm test
-```
-
-Launch the locally built application:
-
-```bash
-npm run start
-```
-
-### Useful commands
-
-| Command                  | Purpose                                                |
-| ------------------------ | ------------------------------------------------------ |
-| `npm run build:native`   | Build the native audio-analysis addon                  |
-| `npm run build:frontend` | Build only the Vue renderer                            |
-| `npm run test:native`    | Run the audio, transition, and related native tests    |
-| `npm run package`        | Create an unpacked Electron application                |
-| `npm run make`           | Create distributable packages for the current platform |
-| `npm run make:mac`       | Cross-build a universal macOS ZIP from Linux           |
-
-## Orchard Mobile for Android
-
-Orchard Mobile is Orchard's standalone native Android client. It plays music independently from the desktop app, signs in to YouTube Music directly, and includes its own library, queue, audio cache, and playback history. It brings Orchard's listening experience to Android with on-device beat and downbeat analysis for Smart Crossfade, synced lyrics, animated artwork, Android Auto, and Orchard Connect.
-
-The mobile app lives in [`mobile/`](mobile/) and has its own [README](mobile/README.md), screenshots, build instructions, and development notes.
-
-Build and install a debug APK with JDK 17 and Android SDK 36:
-
-```bash
-cd mobile/android
-./gradlew assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
-
-Run the mobile unit tests and Android lint checks:
-
-```bash
-cd mobile/android
-./gradlew testDebugUnitTest assembleDebug lintDebug
-```
-
-Once Orchard Mobile releases, prebuilt APKs will be available from [sfg545.dev/orchard](https://sfg545.dev/orchard/). Orchard Mobile supports Android 12 (API 31) and newer.
-
-## Orchard Connect for Android
-
-Orchard Connect is built into Orchard Mobile. Pair the phone with the desktop app from the mobile device picker or **Profile → Connected devices**, then approve the request in the desktop Orchard Connect view. Both devices need to be on the same local network.
-
-For the complete pairing flow and security details, see the [mobile documentation](mobile/README.md#pairing-with-orchard-desktop).
-
-## Project structure
-
-```text
-src/                         Vue renderer and application state
-src/audio/                   Live audio engine and Smart Crossfade pipeline
-electron/main/               Electron composition root
-electron/preload/            Sandboxed renderer bridge
-electron/audio/              Native analysis and audio services
-electron/auth/               Browser-backed YouTube authentication
-electron/connect/            Orchard Connect server and pairing UI
-electron/playback/           Stream resolution, proxying, and playback services
-native/                      C++ audio analyzer and N-API bindings
-mobile/                      Native Android/Kotlin Orchard Mobile app
-workers/                     Cloudflare Workers and Durable Objects
-services/artwork-converter/  Animated-artwork conversion service
-packaging/                   Linux packaging and runner assets
-scripts/                     Build, launch, and release utilities
-test/                        Node test suite
-```
-
-The renderer reaches privileged desktop functionality only through the sandboxed preload surface. Catalog and playback requests use a loopback Socket.IO bridge. Orchard Connect is a separate paired-device service that intentionally listens on the local network.
-
-## Contributing
-
-Bug reports, feature requests, and pull requests are welcome in the main Orchard repository.
-
-Before submitting a code change:
-
-1. Create a focused branch.
-2. Keep unrelated changes out of the same pull request.
-3. Run `npm test`.
-4. Run `npm run build:frontend` for renderer-only work, or `npm run build` when native code is affected.
-5. Explain what changed and how it was tested.
-
-Use the [Issues tab](https://github.com/martinesq/Tide-player/issues) for all public bug reports and feature requests.
-
-## Support
-
-Tide is a personal fork of [Orchard](https://github.com/sfg5453/orchard). If you enjoy the underlying project and want to support its original author's development, consider [buying them a coffee on Ko-fi](https://ko-fi.com/sfg545).
-
-## Service dependencies
-
-Some Tide features depend on external services and may stop working when those services change. This includes YouTube Music sign-in, catalog access, playback, live-show discovery, sharing, scrobbling, updates, and support.
-
-BPM and musical-key metadata is provided by [GetSongBPM](https://getsongbpm.com).
-
-## License
-
-Tide is available under the [GNU Affero General Public License v3.0 or
-later](LICENSE), the same license as the Orchard project it's forked from.
-Copyright © 2025–2026 SFG545 for the original Orchard codebase; modifications
-in this fork are Copyright © 2026 martinesq.
-
-Orchard is free software: you can redistribute it and/or modify it under the
-terms of the GNU Affero General Public License as published by the Free
-Software Foundation, either version 3 of the License, or (at your option) any
-later version.
-
-Orchard is distributed in the hope that it will be useful, but WITHOUT ANY
-WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
-A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
-details.
-
-You should have received a copy of the GNU Affero General Public License along
-with Orchard. If not, see <https://www.gnu.org/licenses/>.
+The Electron version is kept in the [`electron`](https://github.com/martinesq/Tide-player/tree/electron) branch.

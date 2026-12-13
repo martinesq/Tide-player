@@ -1,0 +1,83 @@
+<!doctype html>
+<!--
+  Copyright (C) 2026 SFG545
+
+  This file is part of Orchard.
+
+  Orchard is free software: you can redistribute it and/or modify it under the
+  terms of the GNU Affero General Public License as published by the Free
+  Software Foundation, either version 3 of the License, or (at your option) any
+  later version.
+
+  Orchard is distributed in the hope that it will be useful, but WITHOUT ANY
+  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+  PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+  details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Orchard. If not, see <https://www.gnu.org/licenses/>.
+
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tide Connect</title>
+  <link rel="stylesheet" href="/connect/style.css">
+</head>
+<body>
+  <main class="connect-shell">
+    <section id="pairing" class="pairing">
+      <img src="" alt="" id="artwork" class="artwork">
+      <div>
+        <h1>Tide Connect</h1>
+        <p id="status">Waiting for desktop approval</p>
+        <div class="handoff">
+          <a id="open-app" class="button-link" href="#">Open app</a>
+          <button type="button" id="browser-pair">Use browser</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="now">
+      <div>
+        <p id="title" class="track-title">Nothing playing</p>
+        <p id="artist" class="track-artist">Open Tide on your desktop.</p>
+      </div>
+      <button type="button" id="play" class="primary">Play</button>
+    </section>
+
+    <section class="timeline">
+      <input id="seek" type="range" min="0" max="1" step="1" value="0">
+      <div><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+    </section>
+
+    <section class="controls" aria-label="Playback controls">
+      <button type="button" data-command="previous">Previous</button>
+      <button type="button" data-command="next">Next</button>
+      <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.85"></label>
+    </section>
+
+    <section class="lyrics">
+      <h2>Lyrics</h2>
+      <div id="lyrics"></div>
+    </section>
+
+    <section class="queue">
+      <h2>Queue</h2>
+      <div id="queue"></div>
+    </section>
+
+    <section class="search">
+      <h2>Search</h2>
+      <form id="search-form">
+        <input id="search" type="search" placeholder="Find songs" autocomplete="off">
+        <button type="submit">Search</button>
+      </form>
+      <div id="results"></div>
+    </section>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/connect/client.js"></script>
+</body>
+</html>

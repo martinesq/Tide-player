@@ -1,0 +1,4 @@
+*.iss linguist-detectable=false
+*.ftl linguist-detectable=false
+assets/ejs/** linguist-vendored
+vendor/** linguist-vendored

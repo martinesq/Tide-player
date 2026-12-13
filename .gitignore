@@ -1,29 +1,3 @@
-node_modules/
-dist/
-build/artist-packs/
-native/build/
-release/
-release-macos/
-release-linux/
-release-windows/
-release-system-electron/
-packaging/linux/arch/*.tar.gz
-packaging/linux/arch/pkg/
-packaging/linux/arch/src/
-packaging/linux/arch/*.pkg.tar.*
-.wrangler/
-.dev.vars*
-!.dev.vars.example
-.env*
-!.env.example
-.DS_Store
-
-out/
-.vscode/
-# The fetched fp32 model is a local build input, never committed; the
-# quantized int8 derived from it is what ships.
-models/beat-this/beat_this.onnx
-
-# Rust build artifacts for the native media addon
-native-media/target/
-native-media/build/
+/target
+installer/Output/
+.claude/

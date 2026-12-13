@@ -1,0 +1,51 @@
+{
+  "id": "tide",
+  "name": "Tide",
+  "creators": [
+    "Tide",
+    "tide-rust"
+  ],
+  "blurb": "Tide's Dusk Steam look: smoked glass over the blurred art of the song playing.",
+  "source": "tide-rust",
+  "accent": "cover",
+  "background": {
+    "mode": "kawarp",
+    "solid": "#0c0a0e",
+    "np_dim": 0.85,
+    "scrim": 0.3
+  },
+  "lyrics": {
+    "rem": 16,
+    "opacity_transition": {
+      "secs": 0.195
+    },
+    "blur_transition": {
+      "secs": 0.35
+    }
+  },
+  "cover": {
+    "radius": 12,
+    "shadow": 0.55,
+    "shadow_blur": 60
+  },
+  "now_playing": {
+    "title_align": "left",
+    "title_px": 28,
+    "artist_px": 17
+  },
+  "chrome": {
+    "bar_height": 84
+  },
+  "app": {
+    "page_bg": "same",
+    "sidebar": "floating",
+    "bar_alpha": 0.85,
+    "card_radius": 12,
+    "thumb_radius": 8,
+    "panel_radius": 18,
+    "search_radius": 22,
+    "text_dim": "#b2acba",
+    "font": "Outfit",
+    "sidebar_alpha": 0.58
+  }
+}

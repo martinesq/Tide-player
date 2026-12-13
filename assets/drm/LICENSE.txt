@@ -1,0 +1,2 @@
+hls.mjs is hls.js (https://github.com/video-dev/hls.js), Copyright (c) 2017 Dailymotion,
+licensed under the Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0

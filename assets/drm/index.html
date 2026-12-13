@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<script type="module">
+// The hidden player for Widevine-protected tracks. The app sends `window.tide(command)`;
+// this answers through `window.ipc`.
+import Hls from './hls.mjs';
+const post = (m) => window.ipc.postMessage(JSON.stringify(m));
+const audio = new Audio();
+let hls, want = false;
+const apply = () => {
+  if (want) audio.play().catch((e) => post({ error: 'play: ' + e.message }));
+  else audio.pause();
+};
+window.tide = (c) => {
+  if (c.volume !== undefined) audio.volume = Math.min(1, Math.max(0, c.volume));
+  if (c.load) {
+    const { url, license, token, at } = c.load;
+    // The whole song is buffered at once: a preloaded one's addresses don't age.
+    const config = { startPosition: at, maxBufferLength: 600 };
+    if (license) {
+      config.emeEnabled = true;
+      config.drmSystems = { 'com.widevine.alpha': { licenseUrl: license } };
+      config.licenseXhrSetup = (xhr, address, _context, challenge) => {
+        const u = new URL(address);
+        u.searchParams.set('license_token', token);
+        xhr.open('POST', u.toString(), true);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        return challenge;
+      };
+    }
+    hls = new Hls(config);
+    hls.on(Hls.Events.ERROR, (_e, d) => {
+      if (d.fatal) post({ error: d.details + (d.response ? ' (' + d.response.code + ')' : '') });
+    });
+    hls.loadSource(url);
+    hls.attachMedia(audio);
+  }
+  if (c.seek !== undefined) audio.currentTime = c.seek;
+  if (c.playing !== undefined) { want = c.playing; apply(); }
+};
+audio.addEventListener('canplay', () => post({ ready: true }));
+setInterval(() => post({ time: audio.currentTime }), 250);
+navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{ initDataTypes: ['cenc'], audioCapabilities: [{ contentType: 'audio/mp4; codecs="mp4a.40.2"' }] }])
+  .then(() => post({ boot: true, widevine: true }), () => post({ boot: true, widevine: false }));
+</script>

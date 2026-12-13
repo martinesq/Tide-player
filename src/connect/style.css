@@ -1,0 +1,263 @@
+/*
+ * Copyright (C) 2026 SFG545
+ *
+ * This file is part of Orchard.
+ *
+ * Orchard is free software: you can redistribute it and/or modify it under the
+ * terms of the GNU Affero General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option) any
+ * later version.
+ *
+ * Orchard is distributed in the hope that it will be useful, but WITHOUT ANY
+ * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ * PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with Orchard. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+:root {
+  color-scheme: dark;
+  background: #090c0a;
+  color: #eef2ef;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #090c0a;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.connect-shell {
+  display: grid;
+  max-width: 560px;
+  gap: 18px;
+  margin: 0 auto;
+  padding: 18px;
+}
+
+section {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  background: #0d110e;
+}
+
+.pairing,
+.now {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  padding: 13px;
+}
+
+.now {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.artwork {
+  width: 58px;
+  height: 58px;
+  border-radius: 6px;
+  background: #171c18;
+  object-fit: cover;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 18px;
+}
+
+h2 {
+  padding: 12px 13px 0;
+  font-size: 13px;
+}
+
+#status,
+.track-artist,
+.meta,
+.lyric-line {
+  color: #8d968f;
+}
+
+.track-title {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 720;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-artist {
+  overflow: hidden;
+  margin-top: 3px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button {
+  min-height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: #121713;
+  color: #e6ebe8;
+}
+
+button:active {
+  background: #182019;
+}
+
+.button-link {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid rgba(87, 218, 137, 0.42);
+  border-radius: 6px;
+  background: #17331f;
+  color: #e6ebe8;
+  text-decoration: none;
+}
+
+.primary {
+  min-width: 74px;
+  border-color: rgba(87, 218, 137, 0.42);
+  background: #17331f;
+}
+
+.timeline,
+.controls,
+.lyrics,
+.queue,
+.search {
+  padding: 13px;
+}
+
+.timeline input,
+#volume,
+#search {
+  width: 100%;
+}
+
+.timeline div,
+.queue-row,
+.result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.timeline div {
+  margin-top: 4px;
+  color: #8d968f;
+  font-size: 11px;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.handoff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.controls label {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 7px;
+  color: #aeb6b0;
+  font-size: 12px;
+}
+
+#lyrics,
+#queue,
+#results {
+  display: grid;
+  gap: 8px;
+  padding-top: 11px;
+}
+
+.lyric-line {
+  line-height: 1.45;
+}
+
+.lyric-line.active {
+  color: #f1f5f2;
+  font-weight: 720;
+}
+
+.queue-row,
+.result-row {
+  min-height: 48px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.queue-row button,
+.result-row button {
+  min-height: 30px;
+  padding: 0 10px;
+}
+
+.row-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.item-copy {
+  min-width: 0;
+}
+
+.item-copy strong,
+.item-copy span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-copy span {
+  margin-top: 2px;
+  color: #8d968f;
+  font-size: 11px;
+}
+
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 11px;
+}
+
+#search {
+  min-height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: #090c0a;
+  color: #f1f5f2;
+  padding: 0 10px;
+}
