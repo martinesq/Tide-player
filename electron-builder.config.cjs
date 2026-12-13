@@ -217,7 +217,7 @@ module.exports = {
     target: ['AppImage', 'deb', 'rpm'],
     category: 'Audio',
     icon: 'build/icon.png',
-    maintainer: 'martinesq <martinesquivel207@gmail.com>',
+    maintainer: 'martinesq <221627539+martinesq@users.noreply.github.com>',
     vendor: 'martinesq',
     syncDesktopName: true
   },
