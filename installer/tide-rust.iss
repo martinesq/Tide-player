@@ -110,7 +110,7 @@ begin
   { Only a folder that really holds it. }
   if not (FileExists(Uninstaller) and FileExists(Dir + '\resources\app.asar')) then
     exit;
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM Tide.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Tide.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Params := Scope + ' /S _?=' + Dir;
   { The uninstaller can't delete itself while it runs: cmd does, and the folder if empty.
     Not for a folder whose name cmd would read as commands: it runs as administrator. }
