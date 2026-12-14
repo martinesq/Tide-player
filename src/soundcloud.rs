@@ -15,6 +15,8 @@ use crate::model::{Card, Link, Shelf, ShelfKind, Target, Thumb, Track};
 
 const API: &str = "https://api-v2.soundcloud.com";
 const WEB: &str = "https://soundcloud.com";
+/// Where soundcloud.com sends its likes.
+const GRAPH: &str = "https://graph.soundcloud.com/graphql";
 pub const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 /// soundcloud.com's own `drm_license_host` + "/playback/widevine".
 pub const LICENSE: &str = "https://license.media-streaming.soundcloud.cloud/playback/widevine";
@@ -103,6 +105,8 @@ pub struct List {
     pub thumbs: Vec<Thumb>,
     pub tracks: Vec<Track>,
     pub is_album: bool,
+    /// A playlist of the signed-in account's: its songs can be taken out.
+    pub owned: bool,
 }
 
 pub struct Artist {
@@ -718,6 +722,7 @@ impl Client {
             description: opt(&data["description"]),
             thumbs: playlist_card(&data).map(|c| c.thumbs).unwrap_or_default(),
             is_album: data["is_album"].as_bool().unwrap_or(false),
+            owned: self.me().await.is_ok_and(|me| data["user"]["id"].as_u64() == Some(me.id)),
             tracks,
             ..List::default()
         })
@@ -1012,18 +1017,45 @@ impl Client {
         }
     }
 
+    /// One query on soundcloud.com's GraphQL; a refusal renews the token and asks once more.
+    async fn graph(&self, body: &Value) -> anyhow::Result<Value> {
+        let id = self.client_id(None).await?;
+        let mut retried = false;
+        loop {
+            let mut request = Self::http()
+                .post(GRAPH)
+                .query(&[("client_id", &id)])
+                .header("User-Agent", UA)
+                .header("Origin", WEB)
+                .header("Referer", "https://soundcloud.com/")
+                .header("apollographql-client-name", "webi")
+                .json(body);
+            if let Some(token) = self.token() {
+                request = request.header("Authorization", format!("OAuth {token}"));
+            }
+            if let Some(datadome) = cookie_value(&self.cookie.lock().unwrap(), "datadome") {
+                request = request.header("x-datadome-clientid", datadome);
+            }
+            let response = request.send().await?;
+            let status = response.status().as_u16();
+            if matches!(status, 401 | 403) && !retried && self.refresh_token().await {
+                retried = true;
+                continue;
+            }
+            anyhow::ensure!(response.status().is_success(), Status(status, "POST /graphql".into()));
+            return Ok(response.json().await?);
+        }
+    }
+
     pub async fn set_like(&self, track_id: &str, like: bool) -> anyhow::Result<()> {
         let me = self.me().await?;
         let id = num(track_id);
-        let path = format!("/users/{}/track_likes/{id}", me.id);
-        if !like {
-            self.write(reqwest::Method::DELETE, &path, None).await?;
-            return Ok(());
-        }
-        let track = self.get(&format!("/tracks/{id}"), &[]).await?;
-        if let Err(web) = self.web_action("likeTrackAction", &track, json!([format!("soundcloud:tracks:{id}")])).await {
+        let body = like_query(id, like);
+        let web = self.graph(&body).await.and_then(|answer| liked_answer(&answer, like));
+        if let Err(web) = web {
             log::warn!("SoundCloud web like failed: {web:#}");
-            self.write(reqwest::Method::PUT, &path, None).await.map_err(|api| anyhow::anyhow!("{web:#}; {api:#}"))?;
+            let method = if like { reqwest::Method::PUT } else { reqwest::Method::DELETE };
+            self.write(method, &format!("/users/{}/track_likes/{id}", me.id), None).await.map_err(|api| anyhow::anyhow!("{web:#}; {api:#}"))?;
         }
         Ok(())
     }
@@ -1043,6 +1075,25 @@ impl Client {
         if let Err(web) = self.web_action("addToPlaylistAction", &track, args).await {
             log::warn!("SoundCloud web add failed: {web:#}");
             let body = json!({ "playlist": { "tracks": all.iter().map(|id| json!({ "id": id })).collect::<Vec<_>>() } });
+            self.write(reqwest::Method::PUT, &format!("/playlists/{playlist}"), Some(&body)).await.map_err(|api| anyhow::anyhow!("{web:#}; {api:#}"))?;
+        }
+        Ok(())
+    }
+
+    pub async fn remove_from_playlist(&self, playlist_id: &str, track_ids: &[&str]) -> anyhow::Result<()> {
+        let me = self.me().await?;
+        let playlist = num(playlist_id);
+        let data = self.get(&format!("/playlists/{playlist}"), &[]).await?;
+        anyhow::ensure!(data["user"]["id"].as_u64() == Some(me.id), "this playlist can't be edited");
+        let gone: Vec<u64> = track_ids.iter().filter_map(|id| num(id).parse().ok()).collect();
+        let Some(&first) = gone.first() else { return Ok(()) };
+        let track = self.get(&format!("/tracks/{first}"), &[]).await?;
+        let urns: Vec<String> = gone.iter().map(|id| format!("soundcloud:tracks:{id}")).collect();
+        let args = json!([{ "trackUrns": urns, "playlistUrn": format!("soundcloud:playlists:{playlist}") }]);
+        if let Err(web) = self.web_action("deleteTracksFromPlaylistAction", &track, args).await {
+            log::warn!("SoundCloud web remove failed: {web:#}");
+            let left: Vec<Value> = items(&data["tracks"]).iter().filter_map(|t| t["id"].as_u64()).filter(|id| !gone.contains(id)).map(|id| json!({ "id": id })).collect();
+            let body = json!({ "playlist": { "tracks": left } });
             self.write(reqwest::Method::PUT, &format!("/playlists/{playlist}"), Some(&body)).await.map_err(|api| anyhow::anyhow!("{web:#}; {api:#}"))?;
         }
         Ok(())
@@ -1089,6 +1140,23 @@ fn find_client_id(script: &str) -> Option<String> {
     })
 }
 
+/// soundcloud.com's own like and unlike.
+fn like_query(id: &str, like: bool) -> Value {
+    json!({
+        "operationName": "ToggleTrackLike",
+        "query": "mutation ToggleTrackLike($trackUrn: ID!, $like: Boolean!) { __typename likeTrack(payload: {trackUrn: $trackUrn}) @include(if: $like) { __typename } unlikeTrack(payload: {trackUrn: $trackUrn}) @skip(if: $like) { __typename } }",
+        "variables": { "trackUrn": format!("soundcloud:tracks:{id}"), "like": like },
+    })
+}
+
+/// GraphQL answers 200 to refusals too: only a `Like` means it was done.
+fn liked_answer(answer: &Value, like: bool) -> anyhow::Result<()> {
+    let done = &answer["data"][if like { "likeTrack" } else { "unlikeTrack" }]["__typename"];
+    let why = done.as_str().or_else(|| answer["errors"][0]["message"].as_str()).unwrap_or("no answer");
+    anyhow::ensure!(done == "Like", "SoundCloud refused the like change: {why}");
+    Ok(())
+}
+
 /// The id of the server action `name`: `createServerReference)("<42 hex>",…,"<name>")`.
 fn find_action(script: &str, name: &str) -> Option<String> {
     let end = script.find(&format!("\"{name}\")"))?;
@@ -1101,6 +1169,15 @@ fn find_action(script: &str, name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_like_answer_counts_as_done() {
+        let body = like_query("7", false);
+        assert_eq!(body["variables"], json!({ "trackUrn": "soundcloud:tracks:7", "like": false }));
+        assert!(liked_answer(&json!({ "data": { "unlikeTrack": { "__typename": "Like" } } }), false).is_ok());
+        assert!(liked_answer(&json!({ "data": { "likeTrack": { "__typename": "LikeSpamWarning" } } }), true).is_err());
+        assert!(liked_answer(&json!({ "errors": [{ "message": "no" }] }), true).is_err());
+    }
 
     fn a_track(id: u64) -> Value {
         json!({ "id": id, "kind": "track", "title": "Song", "full_duration": 61_600, "playback_count": 1500,

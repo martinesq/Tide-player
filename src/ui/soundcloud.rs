@@ -19,13 +19,13 @@ pub fn label(tab: Tab) -> &'static str {
 }
 
 /// SoundCloud's entries in the sidebar. With both sources, YouTube Music's library is
-/// listed too, so only the way in: the other pages are chips on the Feed's.
+/// listed too, so only the way in, likes and playlists: the rest are chips on the Feed's.
 pub fn nav_items(mode: Mode) -> Vec<(char, &'static str, Page)> {
     let likes = (icon::HEART, crate::tr!("nav-liked-songs"), Page::Playlist(soundcloud::LIKES.into()));
     let feed = (icon::USERS, label(Tab::Feed), Page::Sc(Tab::Feed));
     match mode {
         Mode::Ytm => Vec::new(),
-        Mode::Both => vec![feed, likes],
+        Mode::Both => vec![feed, likes, (icon::LIBRARY, label(Tab::Playlists), Page::Sc(Tab::Playlists))],
         // Albums, stations and following are chips on these pages: the list of playlists
         // below needs the room.
         Mode::Sc => vec![

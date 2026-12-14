@@ -946,13 +946,17 @@ impl App {
         // The refused ones come back as they were with a reload.
         if !failed.is_empty() {
             self.request_liked(true);
+            if failed.iter().any(|id| crate::soundcloud::is_id(id)) && self.lists.known(crate::soundcloud::LIKES) {
+                self.load_list(crate::soundcloud::LIKES, false, true);
+            }
         }
         if !like && (!self.rating_settings.unlike_notices || video_ids.len() <= 1) && failed.is_empty() {
             return;
         }
         let count = video_ids.len();
         if count == 0 {
-            let note = crate::tr!("status-like-refused");
+            let service = if failed.iter().all(|id| crate::soundcloud::is_id(id)) { "SoundCloud" } else { "YouTube Music" };
+            let note = crate::tr!("status-like-refused", service = service);
             return self.toast(if failed.len() > 1 {
                 format!("{}. {note}", crate::tr!("status-refused-count", count = failed.len()))
             } else {

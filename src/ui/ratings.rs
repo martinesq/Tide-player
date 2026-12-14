@@ -45,7 +45,7 @@ impl Settings {
             list_icons: on("ratings_list_icons"),
             dim_disliked: on("ratings_dim_disliked"),
             skip_disliked: get("ratings_skip_disliked").is_some_and(|v| v == "1"),
-            confirm_unlike: on("ratings_confirm_unlike"),
+            confirm_unlike: get("ratings_hold_unlike").is_some_and(|v| v == "1"),
             unlike_hold_ms: hold.map_or(DEFAULT_UNLIKE_MS, |v| v.round().clamp(MIN_UNLIKE_MS, MAX_UNLIKE_MS)),
             unlike_notices: on("ratings_unlike_notices"),
             dislike_notices: on("ratings_dislike_notices"),
@@ -58,7 +58,7 @@ impl Settings {
             ("ratings_list_icons", self.list_icons),
             ("ratings_dim_disliked", self.dim_disliked),
             ("ratings_skip_disliked", self.skip_disliked),
-            ("ratings_confirm_unlike", self.confirm_unlike),
+            ("ratings_hold_unlike", self.confirm_unlike),
             ("ratings_unlike_notices", self.unlike_notices),
             ("ratings_dislike_notices", self.dislike_notices),
         ] {
@@ -500,7 +500,7 @@ mod tests {
     #[test]
     fn unlike_duration_defaults_to_600_ms_and_stays_in_range() {
         let defaults = Settings::load(|_| None);
-        assert!(defaults.confirm_unlike);
+        assert!(!defaults.confirm_unlike, "a click removes a like");
         assert!(defaults.unlike_notices);
         assert_eq!(defaults.unlike_hold_ms, 600.0);
         for (saved, expected) in [("0", 200.0), ("450", 450.0), ("3000", 3000.0), ("6000", 3000.0), ("NaN", 600.0)] {
@@ -536,7 +536,7 @@ mod tests {
         use egui::{Event, Modifiers, RawInput};
 
         let ctx = Context::default();
-        Settings::load(|_| None).share_unlike_settings(&ctx, 0);
+        Settings::load(|key| (key == "ratings_hold_unlike").then(|| "1".to_owned())).share_unlike_settings(&ctx, 0);
         let rect = Rect::from_min_size(pos2(20.0, 20.0), vec2(44.0, 34.0));
         let center = rect.center();
         let frame = |time, target: &str, liked, events| {

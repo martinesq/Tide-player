@@ -164,7 +164,7 @@ impl App {
         }
         self.lists.set_liked(tracks, like);
         // The rows moved: picks are by row number.
-        if self.page_list() == Some(LIKED_MUSIC) {
+        if self.page_list().is_some_and(|p| p == LIKED_MUSIC || p == crate::soundcloud::LIKES) {
             self.selection.clear();
         }
     }

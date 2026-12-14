@@ -10,6 +10,16 @@ use crate::model::Track;
 
 /// Liked Music's playlist id.
 pub const LIKED_MUSIC: &str = "LM";
+use crate::soundcloud::{LIKES as SC_LIKES, is_id};
+
+/// Each source has its own list of liked songs.
+fn is_liked_list(id: &str) -> bool {
+    id == LIKED_MUSIC || id == SC_LIKES
+}
+
+fn liked_list(song: &str) -> &'static str {
+    if is_id(song) { SC_LIKES } else { LIKED_MUSIC }
+}
 /// Library › Songs: every song saved to the library, kept as a list like Liked Music.
 pub const LIBRARY_SONGS: &str = crate::ytm::LIBRARY_SONGS;
 
@@ -48,6 +58,7 @@ pub fn taken(c: &Collection, rows: &[usize]) -> Vec<Taken> {
 pub struct Unliked {
     rows: Vec<Taken>,
     was: Vec<(String, Option<LikeEdit>)>,
+    sc_rows: Vec<Taken>,
 }
 
 /// An album or playlist page kept for going back to.
@@ -275,7 +286,7 @@ impl Lists {
         let kept = match self.opened.iter_mut().find(|o| o.c.id == id && o.load == load) {
             Some(o) => {
                 // Liked Music has each song once; one liked here meanwhile is at its top already.
-                if id == LIKED_MUSIC {
+                if is_liked_list(id) {
                     let have: HashSet<&str> = o.c.tracks.iter().map(|x| x.id.as_str()).collect();
                     (tracks, set_ids) = tracks.into_iter().zip(set_ids).filter(|(t, _)| !have.contains(t.id.as_str())).unzip();
                 }
@@ -335,9 +346,8 @@ impl Lists {
         for t in tracks {
             self.edits.like(&t.id, like, Some(t.clone()));
         }
-        let Some(c) = self.collection_mut(LIKED_MUSIC) else { return };
-        // Liked Music is YouTube's: a SoundCloud like doesn't go in it.
-        for t in tracks.iter().rev().filter(|t| !crate::soundcloud::is_id(&t.id)) {
+        for t in tracks.iter().rev() {
+            let Some(c) = self.collection_mut(liked_list(&t.id)) else { continue };
             match (like, c.tracks.iter().position(|x| x.id == t.id)) {
                 (true, None) => {
                     c.tracks.insert(0, t.clone());
@@ -379,12 +389,14 @@ impl Lists {
     /// Likes about to be taken away here: their rows in Liked Music as kept, and their
     /// edits, to put back with an Undo.
     pub fn unliking(&self, tracks: &[Track]) -> Unliked {
-        let rows = self.get(LIKED_MUSIC).map_or_else(Vec::new, |o| {
-            let mut at: Vec<usize> = tracks.iter().filter_map(|t| o.c.tracks.iter().position(|x| x.id == t.id)).collect();
-            at.sort_unstable();
-            taken(&o.c, &at)
-        });
-        Unliked { rows, was: tracks.iter().map(|t| (t.id.clone(), self.edits.likes.get(&t.id).cloned())).collect() }
+        let rows_of = |list: &str| {
+            self.get(list).map_or_else(Vec::new, |o| {
+                let mut at: Vec<usize> = tracks.iter().filter_map(|t| o.c.tracks.iter().position(|x| x.id == t.id)).collect();
+                at.sort_unstable();
+                taken(&o.c, &at)
+            })
+        };
+        Unliked { rows: rows_of(LIKED_MUSIC), sc_rows: rows_of(SC_LIKES), was: tracks.iter().map(|t| (t.id.clone(), self.edits.likes.get(&t.id).cloned())).collect() }
     }
 
     /// Likes taken away here that stay after all (an Undo, before YouTube Music was told):
@@ -398,6 +410,7 @@ impl Lists {
             };
         }
         self.put_back(LIKED_MUSIC, u.rows);
+        self.put_back(SC_LIKES, u.sc_rows);
     }
 
     /// Songs added here show at once at the end of the playlist as kept, and in loads that
@@ -528,6 +541,11 @@ impl RecentEdits {
     fn add(&mut self, playlist: &str, tracks: &[Track]) {
         // Ones that have run out don't come back with these.
         self.prune();
+        if let Some((set, _)) = self.removals.get_mut(playlist) {
+            for t in tracks {
+                set.remove(&t.id);
+            }
+        }
         let added = self.adds.entry(playlist.to_owned()).or_default();
         for (i, t) in tracks.iter().enumerate() {
             // A song twice in one add is one answer.
@@ -619,7 +637,7 @@ impl RecentEdits {
     /// Whether a song row YouTube Music sent still stands: not taken out of that
     /// playlist, nor unliked when it's Liked Music.
     fn keeps(&self, list: &str, t: &Track, set_id: Option<&str>) -> bool {
-        let unliked = list == LIKED_MUSIC && self.likes.get(&t.id).is_some_and(|(like, _, _)| !*like);
+        let unliked = is_liked_list(list) && self.likes.get(&t.id).is_some_and(|(like, _, _)| !*like);
         let taken = set_id.is_some_and(|s| self.removals.get(list).is_some_and(|(r, _)| r.contains(s)));
         !unliked && !taken
     }
@@ -638,8 +656,8 @@ impl RecentEdits {
         let keep: Vec<bool> = c.tracks.iter().enumerate().map(|(i, t)| self.keeps(&c.id, t, c.set_ids.get(i).and_then(Option::as_deref))).collect();
         let dropped: Vec<usize> = keep.iter().enumerate().filter(|(_, k)| !**k).map(|(i, _)| i).collect();
         c.remove_rows(&dropped);
-        if c.id == LIKED_MUSIC {
-            for (id, (like, track, _)) in &self.likes {
+        if is_liked_list(&c.id) {
+            for (id, (like, track, _)) in self.likes.iter().filter(|(id, _)| liked_list(id) == c.id) {
                 if let (true, Some(t)) = (*like, track)
                     && !c.tracks.iter().any(|x| &x.id == id)
                 {
@@ -857,6 +875,29 @@ mod tests {
         let load = start(&mut lists, LIKED_MUSIC);
         lists.arrived(load, collection(LIKED_MUSIC, &["x", "y", "z"]), false, &[]).unwrap();
         assert_eq!(ids(&lists, LIKED_MUSIC), ["n", "x", "y", "z"]);
+    }
+
+    #[test]
+    fn a_soundcloud_like_shows_in_its_own_likes() {
+        let mut lists = Lists::default();
+        for id in [LIKED_MUSIC, super::SC_LIKES] {
+            let load = start(&mut lists, id);
+            lists.arrived(load, collection(id, &[]), false, &[]).unwrap();
+        }
+        lists.set_liked(&[track("sc:1")], true);
+        assert_eq!(ids(&lists, super::SC_LIKES), ["sc:1"]);
+        assert!(ids(&lists, LIKED_MUSIC).is_empty());
+        // A reload that doesn't list it yet, in either.
+        for (id, has) in [(super::SC_LIKES, 1), (LIKED_MUSIC, 0)] {
+            let load = start(&mut lists, id);
+            lists.arrived(load, collection(id, &[]), false, &[]).unwrap();
+            assert_eq!(ids(&lists, id).len(), has);
+        }
+        let was = lists.unliking(&[track("sc:1")]);
+        lists.set_liked(&[track("sc:1")], false);
+        assert!(ids(&lists, super::SC_LIKES).is_empty());
+        lists.unlike_undone(was);
+        assert_eq!(ids(&lists, super::SC_LIKES), ["sc:1"]);
     }
 
     #[test]

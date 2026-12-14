@@ -323,7 +323,7 @@ impl App {
                 else { self.toast(crate::tr!("status-sign-in-edit")); }
             }
             Action::RemoveFromPlaylist(mut rows) => {
-                let Some(c) = self.current_collection().filter(|c| c.owned && !c.is_album) else { return };
+                let Some(c) = self.current_collection().filter(|c| c.removable()) else { return };
                 rows.sort_unstable();
                 rows.dedup();
                 rows.retain(|&i| c.set_ids.get(i).is_some_and(Option::is_some));

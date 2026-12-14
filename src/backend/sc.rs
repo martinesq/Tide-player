@@ -28,7 +28,8 @@ fn collection(id: &str, list: soundcloud::List) -> Collection {
         description: list.description,
         thumbs: list.thumbs,
         count: Some(list.tracks.len() as u64),
-        set_ids: vec![None; list.tracks.len()],
+        // Your own playlist's entries are named by their song: that's what removing takes.
+        set_ids: list.tracks.iter().map(|t| (list.owned && !list.is_album).then(|| t.id.clone())).collect(),
         tracks: list.tracks,
         owned: false,
         sorts: Vec::new(),
@@ -214,6 +215,16 @@ impl Backend {
                     false => Err(anyhow::anyhow!("SoundCloud and YouTube Music playlists only take their own songs")),
                 };
                 Ok(Some(Resp::AddedToPlaylist { id: playlist_id.clone(), video_ids, error: added.err().map(|e| format!("{e:#}")) }))
+            }
+            Req::RemoveFromPlaylist { playlist_id, items } if is_id(playlist_id) => {
+                let ids: Vec<&str> = items.iter().map(|(id, _)| id.as_str()).collect();
+                Ok(Some(match sc.remove_from_playlist(playlist_id, &ids).await {
+                    Ok(()) => Resp::PlaylistChanged { id: playlist_id.clone(), change: PlaylistChange::Removed },
+                    Err(e) => {
+                        log::warn!("removing from playlist {playlist_id}: {e:#}");
+                        Resp::RemoveFailed { id: playlist_id.clone(), error: crate::tr!("backend-remove-failed", error = e.to_string()) }
+                    }
+                }))
             }
             Req::CreatePlaylist { title, video_ids } if video_ids.iter().any(|id| is_id(id)) => match video_ids.iter().all(|id| is_id(id)) {
                 true => sc.create_playlist(title, video_ids).await.map(|id| Some(Resp::PlaylistCreated { id, songs: video_ids.len() })),

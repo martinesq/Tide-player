@@ -324,6 +324,14 @@ pub struct Collection {
     pub sorts: Vec<PlaylistSort>,
 }
 
+impl Collection {
+    /// Rows can be taken out. SoundCloud's own playlists aren't `owned` (editing, sorting
+    /// and deleting go to YouTube Music): their rows carry entry ids instead.
+    pub fn removable(&self) -> bool {
+        !self.is_album && (self.owned || crate::soundcloud::is_id(&self.id) && self.set_ids.iter().any(Option::is_some))
+    }
+}
+
 /// One of YouTube Music's orders for your own playlist. Picking one saves it to the
 /// playlist, as YouTube Music does, so it loads in that order everywhere. Manual ordering
 /// brings the custom order back as it was.
