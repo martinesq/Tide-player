@@ -35,6 +35,27 @@ pub fn work_area() -> Option<egui::Rect> {
     None
 }
 
+/// Whether another program's full screen window (a game, a video) is in front, over this
+/// window's monitor. Asked at most once a second.
+pub fn covered() -> bool {
+    static LAST: std::sync::Mutex<Option<(std::time::Instant, bool)>> = std::sync::Mutex::new(None);
+    let mut last = LAST.lock().unwrap();
+    if let Some((at, was)) = *last
+        && at.elapsed() < std::time::Duration::from_secs(1)
+    {
+        return was;
+    }
+    #[cfg(windows)]
+    let now = imp::covered();
+    #[cfg(not(windows))]
+    let now = false;
+    if now != last.is_some_and(|(_, was)| was) {
+        log::info!("covered by a full screen window: {now}");
+    }
+    *last = Some((std::time::Instant::now(), now));
+    now
+}
+
 /// The refresh rate (Hz) of the monitor the window is on. None where the app can't ask.
 pub fn refresh_rate() -> Option<f64> {
     #[cfg(windows)]
@@ -192,6 +213,36 @@ mod imp {
             }
         }
         true
+    }
+
+    pub fn covered() -> bool {
+        use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, WS_EX_TOPMOST};
+        let Some(&h) = WINDOW.get() else { return false };
+        let ours = HWND(h as *mut _);
+        // SAFETY: plain queries about windows; every struct and buffer passed is ours.
+        unsafe {
+            let front = GetForegroundWindow();
+            let mut pid = 0;
+            GetWindowThreadProcessId(front, Some(&mut pid));
+            // A window kept on top (the mini player) still shows over a game.
+            if front.is_invalid() || pid == std::process::id() || GetWindowLongPtrW(ours, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0 {
+                return false;
+            }
+            // The desktop covers the monitor too.
+            let mut class = [0u16; 32];
+            let n = GetClassNameW(front, &mut class).max(0) as usize;
+            if matches!(String::from_utf16_lossy(&class[..n]).as_str(), "Progman" | "WorkerW") {
+                return false;
+            }
+            let monitor = MonitorFromWindow(ours, MONITOR_DEFAULTTONEAREST);
+            let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+            let mut r = RECT::default();
+            if MonitorFromWindow(front, MONITOR_DEFAULTTONEAREST) != monitor || !GetMonitorInfoW(monitor, &mut info).as_bool() || GetWindowRect(front, &mut r).is_err() {
+                return false;
+            }
+            let m = info.rcMonitor;
+            r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom
+        }
     }
 
     pub fn refresh_rate() -> Option<f64> {

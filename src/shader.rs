@@ -25,6 +25,7 @@ uniform float u_contrast;
 uniform float u_dither;
 uniform float u_rotate;
 uniform float u_alpha;
+uniform vec2 u_shade;
 uniform vec2 u_resolution;
 IN vec2 v_uv;
 #if NEW_SHADER_INTERFACE
@@ -96,6 +97,8 @@ void main() {
   color *= u_dim;
   // Dither to hide banding in the smooth gradients.
   color += (hash(vec3(floor(v_uv * u_resolution), floor(u_time * 30.0))) - 0.5) * u_dither;
+  // The pages' darkening toward the bottom, here rather than as one more window-sized layer.
+  color *= 1.0 - mix(u_shade.x, u_shade.y, v_uv.y);
   // Premultiplied, as egui blends: under 1 it shows what was painted before it.
   FRAG = vec4(color * u_alpha, u_alpha);
 }
@@ -210,7 +213,10 @@ fn fs_main(in: VOut) -> @location(0) vec4<f32> {
 }
 "#;
 
+#[derive(Debug)]
 pub struct Params {
+    /// Black over it, at the top and the bottom edge. OpenGL only: see `Backdrop::shades`.
+    pub shade: [f32; 2],
     pub time: f32,
     /// 0..1 crossfade from the previous texture to the current one.
     pub blend: f32,
@@ -229,7 +235,18 @@ pub struct Params {
     pub alpha: f32,
 }
 
+/// The backdrop as last drawn, kept to be copied while nothing about it changes: the
+/// shader runs over every pixel of the window.
+struct Cache {
+    fbo: glow::Framebuffer,
+    tex: glow::Texture,
+    size: (i32, i32),
+    /// What `tex` holds.
+    key: String,
+}
+
 struct Gl {
+    cache: Option<Cache>,
     program: glow::Program,
     vao: glow::VertexArray,
     tex: [glow::Texture; 2],
@@ -238,6 +255,7 @@ struct Gl {
     /// Uniform locations, looked up once: u_a, u_b, u_blend, u_time, u_intensity,
     /// u_scale, u_saturation, u_dim, u_resolution, u_contrast, u_dither, u_rotate, u_alpha.
     loc: [Option<glow::UniformLocation>; 13],
+    shade: Option<glow::UniformLocation>,
 }
 
 const UNIFORMS: [&str; 13] = ["u_a", "u_b", "u_blend", "u_time", "u_intensity", "u_scale", "u_saturation", "u_dim", "u_resolution", "u_contrast", "u_dither", "u_rotate", "u_alpha"];
@@ -417,8 +435,9 @@ impl Background {
             };
             let tex = [mk()?, mk()?];
             let loc = UNIFORMS.map(|n| gl.get_uniform_location(program, n));
+            let shade = gl.get_uniform_location(program, "u_shade");
             let this = Self {
-                gl: Arc::new(Mutex::new(Some(Gl { program, vao, tex, cur: 0, loc }))),
+                gl: Arc::new(Mutex::new(Some(Gl { cache: None, shade, program, vao, tex, cur: 0, loc }))),
                 pending: Default::default(),
                 live: Default::default(),
                 wgpu: false,
@@ -432,13 +451,20 @@ impl Background {
         }
     }
 
+    /// Whether `Params::shade` is applied; wgpu's shader doesn't, so the caller paints it.
+    pub fn shades(&self) -> bool {
+        !self.wgpu
+    }
+
     /// Queue new art; it is uploaded on the GL thread at the next paint.
     pub fn set_art(&self, art: Art) {
+        ART_CHANGES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         *self.pending.lock().unwrap() = Some(art);
     }
 
     /// Show this in place of the current art right away (a video's picture).
     pub fn set_live(&self, art: Art) {
+        ART_CHANGES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         *self.live.lock().unwrap() = Some(art);
     }
 
@@ -447,6 +473,7 @@ impl Background {
             painter.add(eframe::egui_wgpu::Callback::new_paint_callback(rect, WgpuPaint { pending: self.pending.clone(), live: self.live.clone(), rect, p, draw: Default::default() }));
             return;
         }
+        eframe::frame_skip::note(&format!("{p:?}{}", ART_CHANGES.load(std::sync::atomic::Ordering::Relaxed)));
         let (gl_state, pending, live) = (self.gl.clone(), self.pending.clone(), self.live.clone());
         let cb = eframe::egui_glow::CallbackFn::new(move |info, painter| {
             let gl = painter.gl();
@@ -481,9 +508,14 @@ impl Background {
                 gl.uniform_1_f32(dither.as_ref(), p.dither);
                 gl.uniform_1_f32(rotate.as_ref(), p.rotate);
                 gl.uniform_1_f32(alpha.as_ref(), p.alpha);
+                gl.uniform_2_f32(s.shade.as_ref(), p.shade[0], p.shade[1]);
                 let vp = info.viewport_in_pixels();
                 gl.uniform_2_f32(resolution.as_ref(), vp.width_px as f32, vp.height_px as f32);
-                gl.draw_arrays(glow::TRIANGLES, 0, 3);
+                let key = format!("{p:?}{}x{}/{}", vp.width_px, vp.height_px, ART_CHANGES.load(Ordering::Relaxed));
+                // Only an opaque one can be copied; it covers what's under it anyway.
+                if p.alpha < 1.0 || !draw_cached(gl, &mut s.cache, key, &vp, painter.intermediate_fbo()) {
+                    gl.draw_arrays(glow::TRIANGLES, 0, 3);
+                }
             }
         });
         painter.add(egui::PaintCallback { rect, callback: Arc::new(cb) });
@@ -494,6 +526,10 @@ impl Background {
             unsafe {
                 gl.delete_program(s.program);
                 gl.delete_vertex_array(s.vao);
+                if let Some(c) = s.cache {
+                    gl.delete_framebuffer(c.fbo);
+                    gl.delete_texture(c.tex);
+                }
                 for t in s.tex {
                     gl.delete_texture(t);
                 }
@@ -643,6 +679,7 @@ void main() {
 "#;
 
 /// How a surface frosts.
+#[derive(Debug)]
 #[derive(Clone, Copy)]
 pub struct Frost {
     /// `[blur px, saturation, contrast]`, as a theme gives it.
@@ -758,6 +795,49 @@ fn make_glass(gl: &glow::Context) -> anyhow::Result<GlassGl> {
     }
 }
 
+/// Counts new backdrop pictures, so their frames are drawn.
+static ART_CHANGES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Draws the backdrop at half size when it changes, and copies it onto the frame stretched:
+/// it's a blurred picture, and every full-size layer of it costs the GPU. False: there's no
+/// framebuffer to use, so draw it straight. The program, textures and uniforms are set.
+unsafe fn draw_cached(gl: &glow::Context, cache: &mut Option<Cache>, key: String, vp: &eframe::epaint::ViewportInPixels, target: Option<glow::Framebuffer>) -> bool {
+    let (w, h) = (vp.width_px, vp.height_px);
+    let (small_w, small_h) = ((w / 2).max(1), (h / 2).max(1));
+    unsafe {
+        if cache.is_none() {
+            let (Ok(fbo), Ok(tex)) = (gl.create_framebuffer(), gl.create_texture()) else { return false };
+            *cache = Some(Cache { fbo, tex, size: (0, 0), key: String::new() });
+        }
+        let Some(c) = cache.as_mut() else { return false };
+        if c.key != key {
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(c.fbo));
+            if c.size != (small_w, small_h) {
+                // Unit 2 is the backdrop's to spare: 0 and 1 hold its art.
+                gl.active_texture(glow::TEXTURE2);
+                gl.bind_texture(glow::TEXTURE_2D, Some(c.tex));
+                gl.tex_image_2d(glow::TEXTURE_2D, 0, glow::RGBA8 as i32, small_w, small_h, 0, glow::RGBA, glow::UNSIGNED_BYTE, glow::PixelUnpackData::Slice(None));
+                gl.active_texture(glow::TEXTURE0);
+                gl.framebuffer_texture_2d(glow::FRAMEBUFFER, glow::COLOR_ATTACHMENT0, glow::TEXTURE_2D, Some(c.tex), 0);
+                c.size = (small_w, small_h);
+            }
+            gl.disable(glow::SCISSOR_TEST);
+            gl.disable(glow::BLEND);
+            gl.viewport(0, 0, small_w, small_h);
+            gl.draw_arrays(glow::TRIANGLES, 0, 3);
+            gl.enable(glow::BLEND);
+            gl.enable(glow::SCISSOR_TEST);
+            gl.viewport(vp.left_px, vp.from_bottom_px, w, h);
+            c.key = key;
+        }
+        gl.bind_framebuffer(glow::READ_FRAMEBUFFER, Some(c.fbo));
+        gl.bind_framebuffer(glow::DRAW_FRAMEBUFFER, target);
+        gl.blit_framebuffer(0, 0, small_w, small_h, vp.left_px, vp.from_bottom_px, vp.left_px + w, vp.from_bottom_px + h, glow::COLOR_BUFFER_BIT, glow::LINEAR);
+        gl.bind_framebuffer(glow::FRAMEBUFFER, target);
+    }
+    true
+}
+
 /// Frost what's already been drawn behind `rect`. Does nothing when glass isn't available.
 pub fn frost(painter: &egui::Painter, rect: egui::Rect, f: Frost) {
     frost_bright(painter, rect, f, 1.0);
@@ -775,6 +855,7 @@ pub fn frost_bright(painter: &egui::Painter, rect: egui::Rect, f: Frost, bright:
         let Some(g) = guard.as_mut() else { return };
         unsafe { draw_frost(gl, g, &info, f, bright) };
     });
+    eframe::frame_skip::note(&format!("{f:?}{bright}"));
     painter.add(egui::PaintCallback { rect, callback: Arc::new(cb) });
 }
 

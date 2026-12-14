@@ -3372,46 +3372,91 @@ fn replay(app: &mut App, ui: &mut Ui, now: f64) {
 struct Motion {
     speed: f32,
     flags: [bool; 5],
+    /// Set by Ultra, which also flattens the background: how that was before.
+    flat: Option<bool>,
 }
 
 impl Motion {
     fn pack(&self) -> String {
         let flags: String = self.flags.iter().map(|&f| if f { '1' } else { '0' }).collect();
-        format!("{}|{flags}", self.speed)
+        let flat = self.flat.map_or(String::new(), |f| format!("|{}", u8::from(f)));
+        format!("{}|{flags}{flat}", self.speed)
     }
 
     fn unpack(s: &str) -> Option<Self> {
-        let (speed, flags) = s.split_once('|')?;
+        let (speed, rest) = s.split_once('|')?;
+        let (flags, flat) = rest.split_once('|').map_or((rest, None), |(flags, flat)| (flags, Some(flat == "1")));
         let mut out = [false; 5];
         for (o, c) in out.iter_mut().zip(flags.chars()) {
             *o = c == '1';
         }
-        Some(Self { speed: speed.parse().ok()?, flags: out })
+        Some(Self { speed: speed.parse().ok()?, flags: out, flat })
     }
 }
 
-/// Animations, the moving background, glass, the visualizer and smooth scrolling, all off
-/// at once; what was set before comes back with the mode off.
-fn set_performance(app: &mut App, on: bool) {
-    let next = if on {
-        app.perf_prev = Motion { speed: app.anim_speed, flags: [app.anim_bg, app.glass_on, app.reactive_bg, app.visualizer, app.smooth_scroll] }.pack();
-        Motion { speed: theme::ANIM_OFF, flags: [false; 5] }
-    } else {
-        let Some(prev) = Motion::unpack(&std::mem::take(&mut app.perf_prev)) else { return };
-        prev
-    };
-    app.anim_speed = next.speed;
-    [app.anim_bg, app.glass_on, app.reactive_bg, app.visualizer, app.smooth_scroll] = next.flags;
+/// Whether Performance mode is on Ultra, from what it saved.
+pub(super) fn ultra(saved: &str) -> bool {
+    Performance::of(saved) == Performance::Ultra
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Performance {
+    Off,
+    Low,
+    Ultra,
+}
+
+impl Performance {
+    fn of(saved: &str) -> Self {
+        match Motion::unpack(saved) {
+            None => Self::Off,
+            Some(m) if m.flat.is_none() => Self::Low,
+            Some(_) => Self::Ultra,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Off => tr!("settings-performance-off"),
+            Self::Low => tr!("settings-performance-low"),
+            Self::Ultra => tr!("settings-performance-ultra"),
+        }
+    }
+}
+
+/// Low: animations, the moving background, glass, the visualizer and smooth scrolling, all
+/// off at once. Ultra: the flat background too. What was set before comes back with it off.
+fn set_performance(app: &mut App, level: Performance) {
+    // Back to how it was before whichever level is on, then on from there.
+    if let Some(prev) = Motion::unpack(&std::mem::take(&mut app.perf_prev)) {
+        app.anim_speed = prev.speed;
+        [app.anim_bg, app.glass_on, app.reactive_bg, app.visualizer, app.smooth_scroll] = prev.flags;
+        app.flat_bg = prev.flat.unwrap_or(app.flat_bg);
+    }
+    if level != Performance::Off {
+        let ultra = level == Performance::Ultra;
+        app.perf_prev = Motion { speed: app.anim_speed, flags: [app.anim_bg, app.glass_on, app.reactive_bg, app.visualizer, app.smooth_scroll], flat: ultra.then_some(app.flat_bg) }.pack();
+        app.anim_speed = theme::ANIM_OFF;
+        [app.anim_bg, app.glass_on, app.reactive_bg, app.visualizer, app.smooth_scroll] = [false; 5];
+        app.flat_bg |= ultra;
+    }
     app.audio.set_spectrum(app.visualizer);
 }
 
 fn settings_performance(app: &mut App, ui: &mut Ui) {
     settings_section(ui, tr!("settings-performance"), None, None, |ui| {
         setting_row(ui, tr!("settings-performance-mode"), Some(tr!("settings-performance-mode-desc")), |ui| {
-            let mut on = !app.perf_prev.is_empty();
-            if toggle(ui, &mut on, tr!("settings-performance-mode")).changed() {
-                set_performance(app, on);
-            }
+            let level = Performance::of(&app.perf_prev);
+            let btn = dropdown_button(ui, level.label(), 140.0, tr!("settings-performance-mode"));
+            widgets::menu_popup(&btn).show(|ui| {
+                widgets::menu_body(ui, 140.0);
+                for l in [Performance::Off, Performance::Low, Performance::Ultra] {
+                    if option_row(ui, l.label(), l == level).clicked() {
+                        set_performance(app, l);
+                        ui.close();
+                    }
+                }
+            });
         });
         divider(ui);
         setting_row(ui, tr!("tide-trim"), Some(tr!("tide-trim-desc")), |ui| {
@@ -3444,8 +3489,13 @@ fn settings_performance(app: &mut App, ui: &mut Ui) {
 #[cfg(test)]
 #[test]
 fn performance_mode_remembers_what_it_turned_off() {
-    let was = Motion { speed: 1.25, flags: [true, false, true, false, true] };
+    let was = Motion { speed: 1.25, flags: [true, false, true, false, true], flat: None };
     assert_eq!(Motion::unpack(&was.pack()), Some(was));
+    let ultra = Motion { speed: 1.0, flags: [true; 5], flat: Some(false) };
+    assert!(Performance::of(&ultra.pack()) == Performance::Ultra);
+    assert_eq!(Motion::unpack(&ultra.pack()), Some(ultra));
+    // Saved by the on/off switch this replaces.
+    assert!(Performance::of("1|11101") == Performance::Low && Performance::of("") == Performance::Off);
     assert_eq!(Motion::unpack(""), None);
 }
 

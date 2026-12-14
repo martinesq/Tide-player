@@ -193,8 +193,12 @@ pub fn background(app: &mut App, ui: &mut Ui, screen: Rect, now: f64) {
         painter.rect_filled(screen, 0.0, if light { Color32::from_white_alpha(40) } else { Color32::from_black_alpha(40) });
         return;
     }
-    painter.rect_filled(screen, 0.0, base_color(app));
     let art = matches!(mode, BgMode::Kawarp | BgMode::CoverStatic | BgMode::CoverFullbleed);
+    // The art is opaque and darkens itself, so nothing is painted under or over it.
+    let shaded = art && app.bg.as_ref().is_some_and(|bg| bg.shades());
+    if !shaded {
+        painter.rect_filled(screen, 0.0, base_color(app));
+    }
     if let Some(bg) = app.bg.as_ref().filter(|_| art) {
         let blend = theme::ease_in_out(((now - app.art_changed - b.crossfade_delay as f64) / b.crossfade_secs.max(0.05) as f64) as f32);
         if blend < 1.0 {
@@ -217,6 +221,7 @@ pub fn background(app: &mut App, ui: &mut Ui, screen: Rect, now: f64) {
                 dither: b.dither,
                 rotate: 0.0,
                 alpha: 1.0,
+                shade: if light { [0.0; 2] } else { [0.12, 0.55] },
             },
         );
     } else if mode == BgMode::Solid {
@@ -231,7 +236,7 @@ pub fn background(app: &mut App, ui: &mut Ui, screen: Rect, now: f64) {
             let wash = 1.0 - (1.0 - 212.0 / 255.0) / app.bg_brightness;
             painter.rect_filled(screen, 0.0, Color32::from_white_alpha((wash * 255.0).round() as u8));
         }
-    } else if mode != BgMode::Solid {
+    } else if mode != BgMode::Solid && !shaded {
         // Keep text readable: darken toward the bottom and under the sidebar.
         vgradient(&painter, screen, theme::shade(0.12), theme::shade(0.55));
     }
@@ -1948,7 +1953,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     {
         let b = &look.background;
         let screen = ui.ctx().content_rect();
-        bg.paint(&ui.painter().with_clip_rect(full), screen, crate::shader::Params { time: 0.0, blend: 1.0, intensity: 0.0, saturation: b.saturation, dim: chrome.bar_cover_alpha, scale: b.scale, contrast: 1.0, dither: b.dither, rotate: 0.0, alpha: 1.0 });
+        bg.paint(&ui.painter().with_clip_rect(full), screen, crate::shader::Params { shade: [0.0; 2], time: 0.0, blend: 1.0, intensity: 0.0, saturation: b.saturation, dim: chrome.bar_cover_alpha, scale: b.scale, contrast: 1.0, dither: b.dither, rotate: 0.0, alpha: 1.0 });
     }
 
     // Progress line along the top edge; thickens with a knob on hover.

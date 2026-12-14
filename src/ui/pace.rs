@@ -28,7 +28,7 @@ struct Pace {
 /// Dev hooks: YTM_FPS=<hz> holds each frame to exactly 1/<hz> s instead, as vsync does
 /// on a visible window of that refresh rate (test windows sit off-screen, where Windows
 /// gives them ~21 fps); YTM_FPS_LOG logs the rate reached every 5 s.
-pub(super) fn frame(ctx: &egui::Context) {
+pub(super) fn frame(ctx: &egui::Context, ultra: bool) {
     // A second pass in the same frame is no new frame.
     if ctx.current_pass_index() > 0 {
         return;
@@ -47,7 +47,13 @@ pub(super) fn frame(ctx: &egui::Context) {
         p.gap = gap();
         p.gap_checked = now;
     }
-    if let Some(next) = p.gap.map(|g| p.last + g)
+    // In performance mode, a pointer that's only moving gets 30 fps: hover needs no more,
+    // and every frame draws the whole window. Windows still moves the cursor smoothly.
+    let hovering = crate::theme::anim_off() && ctx.input(|i| only_moves(&i.events, i.pointer.any_down()));
+    // Ultra draws 30 fps at most, scrolling included: at 60, scrolling doubles GPU use. Under
+    // 30 the GPU just clocks down and shows the same percentage.
+    let floor = Duration::from_millis(if ultra || hovering { 32 } else { 0 });
+    if let Some(next) = p.gap.map(|g| p.last + g.max(floor))
         && next > now
     {
         std::thread::sleep(next - now);
@@ -67,10 +73,26 @@ pub(super) fn frame(ctx: &egui::Context) {
     }
 }
 
+/// Whether this frame's input is nothing but the pointer moving: no button held (a drag
+/// keeps the full rate), no wheel, no keys.
+fn only_moves(events: &[egui::Event], down: bool) -> bool {
+    !down && !events.is_empty() && events.iter().all(|e| matches!(e, egui::Event::PointerMoved(_) | egui::Event::MouseMoved(_) | egui::Event::PointerGone))
+}
+
 /// Asks for the next frame `gap` after this one began. A delay given to egui counts from
 /// the moment it's asked, partway through the frame, so a whole frame's work and the
 /// drawing would add to it and miss the screen's refresh.
 pub(super) fn repaint_after(ctx: &egui::Context, gap: Duration) {
     let began = STATE.lock().unwrap().as_ref().map_or_else(Instant::now, |p| p.last);
     ctx.request_repaint_after(gap.saturating_sub(began.elapsed()));
+}
+
+#[cfg(test)]
+#[test]
+fn only_a_bare_pointer_move_is_slowed() {
+    let moved = egui::Event::PointerMoved(egui::Pos2::ZERO);
+    assert!(only_moves(std::slice::from_ref(&moved), false));
+    assert!(!only_moves(std::slice::from_ref(&moved), true));
+    assert!(!only_moves(&[], false));
+    assert!(!only_moves(&[moved, egui::Event::Copy], false));
 }

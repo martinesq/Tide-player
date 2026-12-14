@@ -1,6 +1,6 @@
 [package]
 name = "tide-rust"
-version = "5.0.0"
+version = "5.0.1"
 edition = "2024"
 license = "GPL-3.0-only AND AGPL-3.0-or-later"
 repository = "https://github.com/martinesq/Tide-player"
@@ -165,6 +165,7 @@ winresource = "0.1.31"
 # It also hears the X11 settings that come after it connects, and takes the cursor size
 # from them (#326): see the tide-rust notes in vendor/winit/src/platform_impl/linux/x11/xdisplay.rs.
 [patch.crates-io]
+eframe = { path = "vendor/eframe" }
 epaint = { path = "vendor/epaint" }
 souvlaki = { path = "vendor/souvlaki" }
 winit = { path = "vendor/winit" }

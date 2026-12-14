@@ -1968,7 +1968,7 @@ impl eframe::App for App {
     }
 
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
-        pace::frame(ctx);
+        pace::frame(ctx, pages::ultra(&self.perf_prev));
         // Before anything is timed this frame: toasts and the recognize window expire here.
         theme::set_anim_speed(ctx, self.anim_speed);
         self.lyric_view.release_hidden(ctx.cumulative_pass_nr());
@@ -2142,8 +2142,11 @@ impl eframe::App for App {
         // (the karaoke sweep must be smooth), or the screen's rate with "Lyrics at the
         // screen's refresh rate" on. Each egui frame re-lays-out the UI, so frame rate is the main CPU cost.
         let playing = self.playing();
-        if self.window_hidden {
-            // In the tray or minimized: nothing to draw, only the player bookkeeping.
+        // Behind a game or a full screen video nothing is seen: the last picture stays.
+        let covered = !self.window_hidden && (crate::fullscreen::covered() || dev_var("YTM_COVERED").is_some());
+        eframe::frame_skip::set_hidden(covered);
+        if self.window_hidden || covered {
+            // In the tray, minimized or covered: nothing to draw, only the player bookkeeping.
             if playing || self.buffering {
                 ctx.request_repaint_after(Duration::from_millis(250));
             }
@@ -2155,7 +2158,10 @@ impl eframe::App for App {
         } else if playing && self.anim_bg && !self.flat_bg && shell::pages_bg_moves(self.look()) {
             pace::repaint_after(ctx, Duration::from_millis(66));
         } else if playing || self.buffering {
-            ctx.request_repaint_after(Duration::from_millis(250));
+            // In the background with the pointer elsewhere, once a second is enough for the
+            // clock and the seek bar.
+            let away = ctx.input(|i| !i.focused && i.pointer.latest_pos().is_none());
+            ctx.request_repaint_after(Duration::from_millis(if away && !self.buffering { 1000 } else { 250 }));
         }
     }
 
@@ -2377,7 +2383,7 @@ impl eframe::App for App {
                         let r = ui.max_rect().expand2(egui::vec2(14.0, 0.0));
                         let band = egui::Rect::from_min_size(egui::pos2(r.left(), screen.top()), egui::vec2(r.width(), px));
                         let b = &look.background;
-                        bg.paint(&ui.painter().with_clip_rect(band), screen, crate::shader::Params { time: 0.0, blend: 1.0, intensity: 0.0, saturation: b.saturation, dim: a, scale: b.scale, contrast: 1.0, dither: b.dither, rotate: 0.0, alpha: 1.0 });
+                        bg.paint(&ui.painter().with_clip_rect(band), screen, crate::shader::Params { shade: [0.0; 2], time: 0.0, blend: 1.0, intensity: 0.0, saturation: b.saturation, dim: a, scale: b.scale, contrast: 1.0, dither: b.dither, rotate: 0.0, alpha: 1.0 });
                         shell::vgradient(ui.painter(), band, Color32::TRANSPARENT, shell::base_color(self));
                     }
                     shell::sidebar(self, ui)

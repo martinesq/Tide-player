@@ -1507,7 +1507,9 @@ pub fn pause_bars(ui: &Ui, center: Pos2, r: f32, color: Color32) {
 /// they move at a steady rate instead of the page's slower one.
 pub fn equalizer(ui: &Ui, rect: Rect, time: f64, playing: bool, color: Color32) {
     let ctx = ui.ctx();
-    let on = theme::anim_bool(ctx, ui.scope_id().with("eq"), playing, 0.35);
+    // With animations off (performance mode) the bars stay still: moving, they redraw the
+    // whole window 60 times a second.
+    let on = theme::anim_bool(ctx, ui.scope_id().with("eq"), playing && !theme::anim_off(), 0.35);
     if on > 0.0 {
         let frame = ctx.cumulative_frame_nr();
         ctx.data_mut(|d| d.insert_temp(equalizer_id(), frame));
