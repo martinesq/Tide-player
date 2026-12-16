@@ -265,7 +265,8 @@ fn run(site: Site, profile_dir: PathBuf) -> anyhow::Result<Outcome> {
     event_loop.run_return(|event, _, flow| {
         *flow = ControlFlow::Wait;
         match event {
-            Event::UserEvent(()) => match cookies_for(&webview, site.home()) {
+            // SoundCloud's refresh cookie is only sent to its refresh address.
+            Event::UserEvent(()) => match cookies_for(&webview, if matches!(site, Site::SoundCloud) { "https://soundcloud.com/-/refresh-token" } else { site.home() }) {
                 Ok(cookies) => {
                     // Landing there while signed out also fires this; only a signed-in
                     // session has the session cookie (SAPISID, sp_dc).

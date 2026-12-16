@@ -590,23 +590,26 @@ impl Client {
 
     /// A new access token from the refresh cookie, as soundcloud.com does when one expires.
     async fn refresh_token(&self) -> bool {
+        // One at a time: a refresh token is good once, and several requests are refused
+        // together when the app opens.
+        static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+        let stale = self.token();
+        let _turn = TURN.lock().await;
+        if self.token() != stale {
+            return self.signed_in();
+        }
         let cookie = self.cookie.lock().unwrap().clone();
         for url in ["https://soundcloud.com/-/refresh-token", "https://api-v2.soundcloud.com/-/refresh-token"] {
             let Ok(response) = Self::http().post(url).header("User-Agent", UA).header("Cookie", &cookie).send().await else { continue };
-            let fresh = response
-                .headers()
-                .get_all("set-cookie")
-                .iter()
-                .filter_map(|h| h.to_str().ok())
-                .find_map(|h| h.split(';').next().and_then(|c| c.strip_prefix("oauth_token=")).filter(|t| !t.is_empty()));
-            if let Some(token) = fresh {
-                let others = cookie.split(';').map(str::trim).filter(|c| !c.starts_with("oauth_token="));
-                let cookie = others.map(str::to_owned).chain([format!("oauth_token={token}")]).collect::<Vec<_>>().join("; ");
-                if let Err(e) = self.set_cookie(&cookie) {
+            let status = response.status();
+            let sent = response.headers().get_all("set-cookie").iter().filter_map(|h| h.to_str().ok());
+            if let Some(fresh) = renewed(&cookie, sent) {
+                if let Err(e) = self.set_cookie(&fresh) {
                     log::warn!("saving the SoundCloud sign-in: {e:#}");
                 }
                 return true;
             }
+            log::warn!("SoundCloud sign-in not renewed ({status}, refresh cookie kept: {})", cookie_value(&cookie, "oauth_refresh_token").is_some());
         }
         false
     }
@@ -1140,6 +1143,15 @@ fn find_client_id(script: &str) -> Option<String> {
     })
 }
 
+/// `cookie` with what a refresh sent back, `None` without a new token. All of it is kept:
+/// the refresh token is replaced too, and the old one no longer works.
+fn renewed<'a>(cookie: &str, sent: impl Iterator<Item = &'a str>) -> Option<String> {
+    let new: Vec<(&str, &str)> = sent.filter_map(|h| h.split(';').next()?.trim().split_once('=')).filter(|(_, v)| !v.is_empty()).collect();
+    new.iter().find(|(n, _)| *n == "oauth_token")?;
+    let kept = cookie.split(';').map(str::trim).filter(|c| !c.is_empty() && !new.iter().any(|(n, _)| c.split('=').next() == Some(*n)));
+    Some(kept.map(str::to_owned).chain(new.iter().map(|(n, v)| format!("{n}={v}"))).collect::<Vec<_>>().join("; "))
+}
+
 /// soundcloud.com's own like and unlike.
 fn like_query(id: &str, like: bool) -> Value {
     json!({
@@ -1169,6 +1181,14 @@ fn find_action(script: &str, name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refresh_keeps_the_new_refresh_token_too() {
+        let sent = ["oauth_token=b; Path=/", "oauth_refresh_token=r2; HttpOnly"];
+        let got = renewed("oauth_token=a; oauth_refresh_token=r1; datadome=d", sent.into_iter());
+        assert_eq!(got.as_deref(), Some("datadome=d; oauth_token=b; oauth_refresh_token=r2"));
+        assert_eq!(renewed("oauth_token=a", ["oauth_token=; Max-Age=0"].into_iter()), None);
+    }
 
     #[test]
     fn only_a_like_answer_counts_as_done() {
