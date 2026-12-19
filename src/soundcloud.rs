@@ -599,18 +599,25 @@ impl Client {
             return self.signed_in();
         }
         let cookie = self.cookie.lock().unwrap().clone();
-        for url in ["https://soundcloud.com/-/refresh-token", "https://api-v2.soundcloud.com/-/refresh-token"] {
-            let Ok(response) = Self::http().post(url).header("User-Agent", UA).header("Cookie", &cookie).send().await else { continue };
-            let status = response.status();
-            let sent = response.headers().get_all("set-cookie").iter().filter_map(|h| h.to_str().ok());
-            if let Some(fresh) = renewed(&cookie, sent) {
-                if let Err(e) = self.set_cookie(&fresh) {
-                    log::warn!("saving the SoundCloud sign-in: {e:#}");
-                }
-                return true;
-            }
-            log::warn!("SoundCloud sign-in not renewed ({status}, refresh cookie kept: {})", cookie_value(&cookie, "oauth_refresh_token").is_some());
+        // soundcloud.com's own route: it answers with the token and sets the new cookies.
+        let mut request = Self::http().post(format!("{WEB}/n/api/refresh-token")).header("User-Agent", UA).header("Origin", WEB).header("Referer", "https://soundcloud.com/").header("Cookie", &cookie);
+        if let Some(datadome) = cookie_value(&cookie, "datadome") {
+            request = request.header("x-datadome-clientid", datadome);
         }
+        let Ok(response) = request.send().await else { return false };
+        let status = response.status();
+        let mut sent: Vec<String> = response.headers().get_all("set-cookie").iter().filter_map(|h| h.to_str().ok()).map(str::to_owned).collect();
+        if !sent.iter().any(|c| c.starts_with("oauth_token=")) {
+            let body: Value = response.json().await.unwrap_or_default();
+            sent.extend(body["authToken"].as_str().filter(|t| !t.is_empty()).map(|t| format!("oauth_token={t}")));
+        }
+        if let Some(fresh) = renewed(&cookie, sent.iter().map(String::as_str)) {
+            if let Err(e) = self.set_cookie(&fresh) {
+                log::warn!("saving the SoundCloud sign-in: {e:#}");
+            }
+            return true;
+        }
+        log::warn!("SoundCloud sign-in not renewed ({status}, refresh cookie kept: {})", cookie_value(&cookie, "oauth_refresh_token").is_some());
         false
     }
 

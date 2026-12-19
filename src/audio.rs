@@ -757,7 +757,7 @@ type Prepared = Arc<std::sync::Mutex<Option<Receiver<anyhow::Result<TrackDecoder
 /// Build a decoder for `j` (it may wait for the download) and hand it to the audio thread.
 /// `pending`: the seek asked for since, if any.
 fn build_seek(mut j: SeekJob, pending: &std::sync::Mutex<Option<SeekJob>>, tx: &Sender<AudioCmd>, events: &Sender<AudioEvent>) {
-    let seekable = !j.pos.is_zero();
+    let (seekable, began) = (!j.pos.is_zero(), Instant::now());
     let prepared = if seekable { j.prepared.lock().unwrap().take() } else { None };
     let decoder = prepared.and_then(|rx| rx.recv().ok()).unwrap_or_else(|| stream::decoder(j.shared.clone(), seekable));
     // That may have waited a long time (the download, the index). A seek in the same song
@@ -780,10 +780,12 @@ fn build_seek(mut j: SeekJob, pending: &std::sync::Mutex<Option<SeekJob>>, tx: &
     });
     match res {
         Ok((decoder, pos)) => {
+            log::info!("audio: seek {seek} to {pos:?} ready after {:?}", began.elapsed());
             let _ = tx.send(AudioCmd::Replace { generation, seek, decoder, at: pos, seekable });
         }
         Err(e) => match shared.failure() {
             Some(failure) => {
+                log::warn!("audio: seek {seek} to {pos:?} failed after {:?}: {e}", began.elapsed());
                 let _ = events.send(AudioEvent::Interrupted { generation, at: pos, failure });
             }
             None => {
@@ -2106,9 +2108,10 @@ fn run(
             }
             Ok(AudioCmd::Replace { generation, seek, decoder, at, seekable: s }) => {
                 if generation != current || seek != seek_seq {
+                    log::info!("audio: seek {seek} dropped, a newer one (or song) came first");
                     continue;
                 }
-                log::debug!("audio: seek to {at:?} via new decoder (seekable: {s})");
+                log::info!("audio: seek to {at:?} via new decoder (seekable: {s})");
                 seekable = s;
                 // The next song may have started behind this one meanwhile: it goes with it.
                 if let Some(q) = &queued {
@@ -2319,7 +2322,7 @@ fn run(
                 // which would wait on the download inside the device's callback.
                 let in_place = seekable && shared.as_ref().is_none_or(|s| !s.feed || s.is_complete());
                 if in_place && output.pulled() && !output.casting() && player.try_seek(pos).is_ok() {
-                    log::debug!("audio: seek to {pos:?} in place");
+                    log::info!("audio: seek to {pos:?} in place");
                     position_start = pos;
                     status.set_position(pos.as_millis() as u64);
                     wake();
@@ -2330,6 +2333,7 @@ fn run(
                 // header, so it may wait for the download) and swap it in. Back to the
                 // start, a fresh non-seekable decoder is enough and opens at once.
                 if let Some(s) = shared.clone() {
+                    log::info!("audio: seek to {pos:?}: building a decoder (seek {seek_seq})");
                     // One builder at a time, always for the latest seek: a burst of seeks
                     // (a jam catching up) mustn't pile up threads waiting on the download.
                     *seek_job.lock().unwrap() = Some(SeekJob { shared: s, prepared: prepared_seek.clone(), pos, live, generation: current, seek: seek_seq });
