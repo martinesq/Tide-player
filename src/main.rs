@@ -422,6 +422,8 @@ fn init_logging() {
         }
     }
     builder.init();
+    // What a log passed on needs first: which build, on what.
+    log::info!("Tide {} on {} {}", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH);
     // Panics in the log too: the default hook only writes to stderr, which an app opened
     // from the menu doesn't have, and some panics end the app.
     let default = std::panic::take_hook();

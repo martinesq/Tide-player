@@ -2385,6 +2385,7 @@ impl Backend {
                         Some(failure) => (failure.reason, failure.offer_backup.then_some(at)),
                         None => (format!("decode: {e}"), None),
                     };
+                    log::warn!("playback failed (generation {generation}): {msg}");
                     let _ = tx.send(Resp::PlayError { generation, msg, offer_backup_at });
                     wake();
                 }

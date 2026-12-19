@@ -79,7 +79,10 @@ impl App {
                 AudioEvent::GaplessAdvanced { generation } => self.on_gapless_advanced(generation),
                 AudioEvent::Interrupted { generation, at, failure } if generation == self.generation => self.recover(at, failure),
                 AudioEvent::Interrupted { .. } => {}
-                AudioEvent::Error(e) => self.toast(e),
+                AudioEvent::Error(e) => {
+                    log::warn!("audio error: {e}");
+                    self.toast(e)
+                }
             }
         }
         while let Ok(ev) = self.ch.media_rx.try_recv() {
@@ -1021,6 +1024,7 @@ impl App {
     /// A song couldn't play: skip it, or stop when skipping can't help.
     fn on_play_error(&mut self, generation: u64, msg: String, offer_backup_at: Option<Duration>) {
         if generation == self.generation {
+            log::warn!("can't play {}: {msg}", self.current_id().unwrap_or("?"));
             if offer_backup_at.is_some_and(|at| self.offer_backup_stream(at)) {
                 return;
             }
