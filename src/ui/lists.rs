@@ -449,6 +449,11 @@ impl Lists {
         self.opened.iter_mut().for_each(|o| o.at = None);
     }
 
+    /// What it lists changed elsewhere: loaded again when it's next opened.
+    pub fn outdate_one(&mut self, id: &str) {
+        self.opened.iter_mut().filter(|o| o.c.id == id).for_each(|o| o.at = None);
+    }
+
     /// Another account: everything goes but the edits.
     pub fn clear(&mut self) {
         self.opened.clear();

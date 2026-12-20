@@ -218,7 +218,21 @@ impl App {
             Resp::ScAccount(account) => self.on_sc_account(account),
             Resp::ScTab { tab, cards } => self.on_sc_tab(tab, cards),
             Resp::Home(page) => self.on_home(page),
-            Resp::SearchAll { query, kind, tracks, cards } => self.search_full = Some((query, kind, tracks, cards)),
+            Resp::SearchAll { query, kind, tracks, cards } => {
+                if self.search_full_asked.as_ref().is_some_and(|(q, k)| *q == query && *k == kind) {
+                    self.search_full = Some((query, kind, tracks, cards));
+                }
+            }
+            Resp::Played => {
+                // On screen, it's loaded again at once; elsewhere, when it's next opened.
+                self.lists.outdate_one(crate::soundcloud::HISTORY);
+                if self.page_list() == Some(crate::soundcloud::HISTORY) {
+                    self.load_list(crate::soundcloud::HISTORY, false, true);
+                }
+                if self.page == Page::Library(LibTab::History) && self.logged_in {
+                    self.backend.request(Req::History);
+                }
+            }
             Resp::HomeMore(page) => {
                 if let Some(h) = &mut self.home {
                     h.shelves.extend(page.shelves);

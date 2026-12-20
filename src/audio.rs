@@ -757,9 +757,14 @@ type Prepared = Arc<std::sync::Mutex<Option<Receiver<anyhow::Result<TrackDecoder
 /// Build a decoder for `j` (it may wait for the download) and hand it to the audio thread.
 /// `pending`: the seek asked for since, if any.
 fn build_seek(mut j: SeekJob, pending: &std::sync::Mutex<Option<SeekJob>>, tx: &Sender<AudioCmd>, events: &Sender<AudioEvent>) {
-    let (seekable, began) = (!j.pos.is_zero(), Instant::now());
+    // A SoundCloud stream is opened at the spot instead, and stays non-seekable.
+    let (joined, began) = (j.shared.is_joined() && !j.pos.is_zero(), Instant::now());
+    let seekable = !j.pos.is_zero() && !joined;
     let prepared = if seekable { j.prepared.lock().unwrap().take() } else { None };
-    let decoder = prepared.and_then(|rx| rx.recv().ok()).unwrap_or_else(|| stream::decoder(j.shared.clone(), seekable));
+    let decoder = prepared.and_then(|rx| rx.recv().ok()).unwrap_or_else(|| match joined {
+        true => stream::joined_at(j.shared.clone(), j.pos),
+        false => stream::decoder(j.shared.clone(), seekable),
+    });
     // That may have waited a long time (the download, the index). A seek in the same song
     // asked for meanwhile takes this decoder, which can go anywhere, rather than have it
     // dropped as stale and another built.
@@ -2025,7 +2030,7 @@ fn run(
                     old.cancel();
                 }
                 current = generation;
-                seekable = !at.is_zero();
+                seekable = !at.is_zero() && !s.is_joined();
                 // A new slot: a seek still being built for the last song keeps the old one.
                 prepared_seek = start_prepared_seek(&s, seekable);
                 ending_sent = false;

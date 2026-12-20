@@ -1704,6 +1704,10 @@ impl App {
             Page::Mood(p) if self.mood.as_ref().is_none_or(|m| &m.params != p) => Some(Req::Mood(p.clone())),
             Page::Search(q) if self.search.as_ref().is_none_or(|s| &s.query != q) => Some(Req::Search(q.clone())),
             Page::Album(id) | Page::Playlist(id) => {
+                // History changes with every play: never the kept copy alone.
+                if id == crate::soundcloud::HISTORY {
+                    self.lists.outdate_one(id);
+                }
                 self.visit_list(id, matches!(self.page, Page::Album(_)));
                 None
             }

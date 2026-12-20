@@ -532,6 +532,8 @@ pub enum Resp {
     Mood(ytm::MoodPage),
     Search(SearchResults),
     SearchAll { query: String, kind: u8, tracks: Vec<Track>, cards: Vec<Card> },
+    /// A play went into a service's history.
+    Played,
     /// A search of your library or your uploads (`SearchResults::scope`).
     SearchIn(SearchResults),
     /// The next page of a search's songs or videos; `token` is the page it was asked by.
@@ -1515,10 +1517,7 @@ impl Backend {
                 Req::Explore(preferred_artists) => self.explore(&preferred_artists, me).await?,
                 Req::Mood(params) => Resp::Mood(ytm::mood(api, &params, me).await?),
                 Req::Search(query) => self.search(query, me).await?,
-                Req::SearchAll { query, kind } => {
-                    let (tracks, cards) = ytm::search_kind(api, &query, kind, crate::soundcloud::MOST_RESULTS, me).await?;
-                    Resp::SearchAll { query, kind, tracks, cards }
-                }
+                Req::SearchAll { query, kind } => self.search_filtered(query, kind, me).await?,
                 Req::SearchIn { query, scope } => Resp::SearchIn(search_in(ytm::search_in(api, &query, scope).await?, query, scope)),
                 Req::SearchMore { query, scope, section, token } => {
                     let page = ytm::search_more(api, &token, me).await?;
@@ -2231,6 +2230,7 @@ impl Backend {
 
     async fn start_playback(&self, listed: &str, song_of: Option<&Track>, carried: Option<Track>, generation: u64, at: std::time::Duration, report: bool) -> anyhow::Result<()> {
         let t0 = std::time::Instant::now();
+        log::info!("play gen {generation}: {listed} asked at {at:?}");
         // A music video plays as its song when one is found in time (or goes on as the
         // one it was). From here on, everything (prefetch, replay, history) goes by what
         // actually plays.
@@ -2356,17 +2356,22 @@ impl Backend {
         // header); from the top, the non-seekable one starts sooner.
         let seek = !at.is_zero();
         let shared2 = shared.clone();
-        let report = (report && self.is_logged_in() && reports_plays() && !crate::soundcloud::is_id(video_id)).then(|| (self.clone(), video_id.to_owned()));
+        let report = (report && self.keeps_history(video_id)).then(|| (self.clone(), video_id.to_owned()));
         let open = move || -> anyhow::Result<crate::audio::TrackDecoder> {
-            let mut d = stream::decoder(shared.clone(), seek)?;
-            if seek {
+            // A SoundCloud stream opens at the spot: a seekable decoder would wait for all of it.
+            let joined = seek && shared.is_joined();
+            let mut d = match joined {
+                true => stream::joined_at(shared.clone(), at)?,
+                false => stream::decoder(shared.clone(), seek)?,
+            };
+            if seek && !joined {
                 rodio::Source::try_seek(&mut d, at).map_err(|e| anyhow::anyhow!("seek: {e}"))?;
             }
             Ok(d)
         };
         tokio::task::spawn_blocking(move || match open() {
             Ok(decoder) => {
-                log::debug!("play gen {generation}: decoder ready at {at:?} in {:?}", t0.elapsed());
+                log::info!("play gen {generation}: ready to sound at {at:?}, {:?} after it was asked", t0.elapsed());
                 audio.send(AudioCmd::Start { generation, decoder, shared: shared2, at });
                 // Skipped past before it started: that one doesn't count.
                 if let Some((this, id)) = report.filter(|_| audio.status.wanted_gen.load(Ordering::Relaxed) == generation) {
@@ -2503,7 +2508,7 @@ impl Backend {
         if let Some(cur) = promoted {
             *self.current.lock().unwrap() = Some(cur);
         }
-        if self.is_logged_in() && reports_plays() {
+        if self.keeps_history(&video_id) {
             self.spawn_report_play(video_id, generation);
         }
     }
@@ -2514,9 +2519,47 @@ impl Backend {
         }
     }
 
+    /// Whether a play of `id` goes in its own service's history.
+    fn keeps_history(&self, id: &str) -> bool {
+        reports_plays() && if crate::soundcloud::is_id(id) { self.sc.signed_in() } else { self.is_logged_in() }
+    }
+
+    /// Tells the History on screen, after the moment a service takes to list a play.
+    fn history_changed(&self) {
+        let this = self.clone();
+        self.rt.spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+            let _ = this.tx.send(Resp::Played);
+            (this.wake)();
+        });
+    }
+
     fn spawn_report_play(&self, id: String, generation: u64) {
         let this = self.clone();
         self.rt.spawn(async move {
+            if crate::soundcloud::is_id(&id) {
+                // Only what's really heard: 5 s of it, not a track skipped past.
+                let status = &this.audio.status;
+                let (mut at, mut heard) = (status.position().as_secs_f64(), 0.0);
+                while heard < 5.0 {
+                    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                    if status.wanted_gen.load(Ordering::Relaxed) != generation {
+                        return;
+                    }
+                    let now = status.position().as_secs_f64();
+                    if now > at && now - at < 2.0 {
+                        heard += now - at;
+                    }
+                    at = now;
+                }
+                return match this.sc.report_play(&id).await {
+                    Ok(()) => {
+                        log::info!("added {id} to SoundCloud's history");
+                        this.history_changed();
+                    }
+                    Err(e) => log::warn!("couldn't add {id} to SoundCloud's history: {e:#}"),
+                };
+            }
             // The player request needs the current signatureTimestamp, or YouTube
             // leaves out the stats URL. Without a solver, try anyway as before.
             let sts = match this.jsc.player(&this.http()).await {
@@ -2529,6 +2572,7 @@ impl Backend {
             match ytm::report_play(&this.api, &id, sts).await {
                 Ok(w) => {
                     log::debug!("reported play of {id}");
+                    this.history_changed();
                     this.report_watchtime(&id, generation, w).await;
                 }
                 Err(e) => log::warn!("couldn't report play of {id}: {e:#}"),

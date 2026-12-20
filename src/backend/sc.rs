@@ -56,6 +56,37 @@ fn results(query: &str, found: soundcloud::Found) -> SearchResults {
 }
 
 impl Backend {
+    /// Up to `max` results of one kind, from the sources showing.
+    async fn search_all(&self, query: &str, kind: u8, max: usize, me: bool) -> anyhow::Result<(Vec<Track>, Vec<Card>)> {
+        let mode = soundcloud::mode();
+        if mode == Mode::Sc {
+            return self.sc.search_kind(query, kind, max).await;
+        }
+        if mode == Mode::Ytm {
+            return ytm::search_kind(&self.api, query, kind, max, me).await;
+        }
+        let (yt, theirs) = tokio::join!(ytm::search_kind(&self.api, query, kind, max, me), self.sc.search_kind(query, kind, max));
+        let theirs = theirs.unwrap_or_else(|e| {
+            log::warn!("SoundCloud search: {e:#}");
+            Default::default()
+        });
+        let (mut tracks, mut cards) = yt?;
+        tracks.extend(theirs.0);
+        cards.extend(theirs.1);
+        Ok((tracks, cards))
+    }
+
+    /// The first page at once: all of them take many requests, one after another.
+    pub(super) async fn search_filtered(&self, query: String, kind: u8, me: bool) -> anyhow::Result<Resp> {
+        const FIRST: usize = 20;
+        if let Ok((tracks, cards)) = self.search_all(&query, kind, FIRST, me).await {
+            let _ = self.tx.send(Resp::SearchAll { query: query.clone(), kind, tracks, cards });
+            (self.wake)();
+        }
+        let (tracks, cards) = self.search_all(&query, kind, soundcloud::MOST_RESULTS, me).await?;
+        Ok(Resp::SearchAll { query, kind, tracks, cards })
+    }
+
     /// The answer to `req` when it's SoundCloud's, `None` when it's YouTube Music's.
     pub(super) async fn soundcloud(&self, req: &Req, me: bool) -> Option<anyhow::Result<Option<Resp>>> {
         let sc = &self.sc;
@@ -95,19 +126,6 @@ impl Backend {
                 yt.map(|mut page| {
                     page.shelves.extend(theirs);
                     Some(Resp::Home(page))
-                })
-            }
-            Req::SearchAll { query, kind } if mode == Mode::Sc => sc.search_kind(query, *kind).await.map(|(tracks, cards)| Some(Resp::SearchAll { query: query.clone(), kind: *kind, tracks, cards })),
-            Req::SearchAll { query, kind } if mode == Mode::Both => {
-                let (yt, theirs) = tokio::join!(ytm::search_kind(&self.api, query, *kind, soundcloud::MOST_RESULTS, me), sc.search_kind(query, *kind));
-                let theirs = theirs.unwrap_or_else(|e| {
-                    log::warn!("SoundCloud search: {e:#}");
-                    Default::default()
-                });
-                yt.map(|(mut tracks, mut cards)| {
-                    tracks.extend(theirs.0);
-                    cards.extend(theirs.1);
-                    Some(Resp::SearchAll { query: query.clone(), kind: *kind, tracks, cards })
                 })
             }
             Req::Search(query) if mode == Mode::Sc => sc.search(query).await.map(|f| Some(Resp::Search(results(query, f)))),

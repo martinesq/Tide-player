@@ -319,6 +319,19 @@ fn feed_cards(mut entries: Vec<Value>) -> Vec<Card> {
     }))
 }
 
+/// A card for each account in the feed, latest active first: all it posted and reposted.
+fn people_cards(entries: &[Value]) -> Vec<Card> {
+    let mut newest: Vec<&Value> = entries.iter().filter(|e| e["track"].is_object()).collect();
+    newest.sort_by_key(|e| -epoch(e["created_at"].as_str().unwrap_or_default()));
+    unique(newest.iter().filter_map(|e| {
+        let mut card = user_card(&e["user"])?;
+        card.target = Target::Playlist(format!("sc:user-feed:{}", e["user"]["id"].as_u64()?));
+        card.subtitle = "Posts and reposts".into();
+        card.round = false;
+        Some(card)
+    }))
+}
+
 /// The first page of a track's comments, newest first or (`timed`) in the order of the song.
 pub fn comments_token(track_id: &str, timed: bool) -> String {
     let sort = if timed { "track-timestamp" } else { "newest" };
@@ -371,6 +384,55 @@ fn ranked(track: &Value) -> Vec<&Value> {
         .collect();
     all.sort_by_key(|(rank, _)| *rank);
     all.into_iter().map(|(_, t)| t).collect()
+}
+
+/// What soundcloud.com's player sends its event gateway when a track plays.
+fn play_event(data: &Value, me: u64, anonymous: &str, token: &str, now_ms: u64) -> Value {
+    let mut payload = json!({
+        "action": "play",
+        "trigger": "manual",
+        "track": format!("soundcloud:tracks:{}", data["id"].as_u64().unwrap_or_default()),
+        "track_owner": format!("soundcloud:users:{}", data["user"]["id"].as_u64().or_else(|| data["user_id"].as_u64()).unwrap_or_default()),
+        "user": format!("soundcloud:users:{me}"),
+        "track_length": data["full_duration"].as_u64().or_else(|| data["duration"].as_u64()).unwrap_or_default(),
+        "playhead_position": 0,
+        "anonymous_id": anonymous,
+        "client_id": 46941,
+        "url": "https://soundcloud.com/",
+        "ts": now_ms,
+    });
+    // The site leaves out what a track doesn't have.
+    for key in ["policy", "monetization_model", "track_authorization"] {
+        if data[key].is_string() {
+            payload[key] = data[key].clone();
+        }
+    }
+    json!({ "events": [{ "event": "audio", "version": "v1.27.47", "payload": payload }], "sent_at": iso_time(now_ms), "auth_token": token })
+}
+
+/// Unix milliseconds as "2026-01-31T23:59:59.000Z".
+fn iso_time(ms: u64) -> String {
+    let (secs, millis) = (ms / 1000, ms % 1000);
+    // Days since 1970 to a calendar date (Howard Hinnant's civil_from_days).
+    let days = secs / 86400 + 719_468;
+    let (era, day) = (days / 146_097, days % 146_097);
+    let year = (day - day / 1460 + day / 36524 - day / 146_096) / 365;
+    let of_year = day - (365 * year + year / 4 - year / 100);
+    let month = (5 * of_year + 2) / 153;
+    let date = of_year - (153 * month + 2) / 5 + 1;
+    let month = if month < 10 { month + 3 } else { month - 9 };
+    let year = year + era * 400 + u64::from(month <= 2);
+    format!("{year:04}-{month:02}-{date:02}T{:02}:{:02}:{:02}.{millis:03}Z", secs / 3600 % 24, secs / 60 % 60, secs % 60)
+}
+
+/// `ranked`, but a long track comes in pieces when it can: a jump in one large file can wait
+/// seconds on the download.
+fn best_for(track: &Value, duration_ms: u64) -> Vec<&Value> {
+    let mut all = ranked(track);
+    if duration_ms > 20 * 60 * 1000 {
+        all.sort_by_key(|t| t["format"]["protocol"] == "progressive");
+    }
+    all
 }
 
 /// The Widevine transcoding, AAC if there's one. ("cbc-encrypted-hls" is Apple's FairPlay.)
@@ -495,12 +557,17 @@ impl Client {
             url.query_pairs_mut().clear().extend_pairs(kept).extend_pairs(params).append_pair("client_id", id);
         }
         let what = format!("{method} {}", url.path());
+        // The bot check's id, as the site sends it. Only here: other writes work without.
+        let checked = (method == reqwest::Method::POST && matches!(url.path(), "/me/play-history" | "/me")).then(|| cookie_value(&self.cookie.lock().unwrap(), "datadome").map(str::to_owned)).flatten();
         let mut request = Self::http().request(method, url).header("User-Agent", UA).header("Accept", "application/json").header("Origin", WEB).header("Referer", "https://soundcloud.com/");
         if let Some(token) = self.token() {
             request = request.header("Authorization", format!("OAuth {token}"));
         }
         if let Some(body) = body {
             request = request.json(body);
+        }
+        if let Some(datadome) = checked {
+            request = request.header("x-datadome-clientid", datadome);
         }
         let response = request.send().await?;
         let status = response.status();
@@ -634,13 +701,13 @@ impl Client {
     }
 
     /// Every result of one kind: 1 songs, 2 playlists, 3 artists.
-    pub async fn search_kind(&self, query: &str, kind: u8) -> anyhow::Result<(Vec<Track>, Vec<Card>)> {
+    pub async fn search_kind(&self, query: &str, kind: u8, max: usize) -> anyhow::Result<(Vec<Track>, Vec<Card>)> {
         let path = match kind {
             1 => "/search/tracks",
             2 => "/search/playlists_without_albums",
             _ => "/search/users",
         };
-        let found = Value::Array(self.all_with(path, &[("q", query)], MOST_RESULTS).await?);
+        let found = Value::Array(self.all_with(path, &[("q", query)], max).await?);
         Ok(match kind {
             1 => (tracks(&found), Vec::new()),
             2 => (Vec::new(), items(&found).iter().filter_map(playlist_card).collect()),
@@ -708,6 +775,18 @@ impl Client {
                 owner: user_link(&user),
                 thumbs: artwork(&[&user["avatar_url"]]),
                 tracks: stories.iter().filter_map(|s| track(&s["snippeted_track"])).collect(),
+                ..List::default()
+            });
+        }
+        if let Some(user) = id.strip_prefix("sc:user-feed:") {
+            let found = self.get(&format!("/users/{user}"), &[]).await?;
+            let all = self.all(&format!("/stream/users/{user}"), 500).await?;
+            let mut seen = HashSet::new();
+            return Ok(List {
+                title: format!("{} - Posts and reposts", opt(&found["username"]).unwrap_or_else(|| "Artist".into())),
+                owner: user_link(&found),
+                thumbs: artwork(&[&found["avatar_url"]]),
+                tracks: all.iter().filter_map(|e| track(&e["track"])).filter(|t| seen.insert(t.id.clone())).collect(),
                 ..List::default()
             });
         }
@@ -816,7 +895,9 @@ impl Client {
         let (stream, stories) = tokio::join!(self.all("/stream", 100), self.stories(&shortcuts));
         let mut entries = stream?;
         entries.extend(stories);
-        Ok(feed_cards(entries))
+        let mut cards = people_cards(&entries);
+        cards.extend(feed_cards(entries));
+        Ok(cards)
     }
 
     /// Home: what's new from the artists you follow, soundcloud.com's own rows, your feed and
@@ -931,7 +1012,7 @@ impl Client {
         let duration_ms = data["full_duration"].as_u64().or_else(|| data["duration"].as_u64()).unwrap_or(0);
         let authorization = text(&data["track_authorization"]);
         let mut failed = None;
-        for transcoding in ranked(&data) {
+        for transcoding in best_for(&data, duration_ms) {
             let url = text(&transcoding["url"]);
             // Some transcodings 404 for a given track; the next one may still stream.
             let url = match self.get(&url, &[("track_authorization", &authorization)]).await {
@@ -1055,6 +1136,27 @@ impl Client {
             anyhow::ensure!(response.status().is_success(), Status(status, "POST /graphql".into()));
             return Ok(response.json().await?);
         }
+    }
+
+    /// What soundcloud.com's History lists (and `sc:history` here).
+    pub async fn report_play(&self, track_id: &str) -> anyhow::Result<()> {
+        let body = json!({ "track_urn": format!("soundcloud:tracks:{}", num(track_id)) });
+        self.write(reqwest::Method::POST, "/me/play-history", Some(&body)).await?;
+        // And the event its player sends, which is what counts the play.
+        let me = self.me().await?.id;
+        let data = self.track_data(track_id).await?;
+        let token = self.token().ok_or_else(|| anyhow::anyhow!("sign in to SoundCloud first"))?;
+        let anonymous = cookie_value(&self.cookie.lock().unwrap(), "sc_anonymous_id").map(str::to_owned);
+        let anonymous = match anonymous {
+            Some(id) => id,
+            None => {
+                let part = || anyhow::Ok(getrandom::u32().map_err(|e| anyhow::anyhow!("{e}"))? % 1_000_000);
+                format!("{}-{}-{}-{}", part()?, part()?, part()?, part()?)
+            }
+        };
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
+        let body = play_event(&data, me, &anonymous, &token, now.as_millis() as u64);
+        self.write(reqwest::Method::POST, "/me", Some(&body)).await.map(drop)
     }
 
     pub async fn set_like(&self, track_id: &str, like: bool) -> anyhow::Result<()> {
@@ -1195,6 +1297,25 @@ mod tests {
         let got = renewed("oauth_token=a; oauth_refresh_token=r1; datadome=d", sent.into_iter());
         assert_eq!(got.as_deref(), Some("datadome=d; oauth_token=b; oauth_refresh_token=r2"));
         assert_eq!(renewed("oauth_token=a", ["oauth_token=; Max-Age=0"].into_iter()), None);
+    }
+
+    #[test]
+    fn a_play_is_told_as_the_site_tells_it() {
+        assert_eq!(iso_time(0), "1970-01-01T00:00:00.000Z");
+        assert_eq!(iso_time(951_868_799_005), "2000-02-29T23:59:59.005Z");
+        let data = json!({ "id": 7, "user": { "id": 9 }, "full_duration": 5000, "policy": "ALLOW", "track_authorization": "a" });
+        let sent = play_event(&data, 3, "anon", "tok", 1000);
+        let payload = &sent["events"][0]["payload"];
+        assert_eq!((&payload["track"], &payload["track_owner"], &payload["user"]), (&json!("soundcloud:tracks:7"), &json!("soundcloud:users:9"), &json!("soundcloud:users:3")));
+        assert_eq!((&payload["policy"], &payload["monetization_model"], &sent["auth_token"]), (&json!("ALLOW"), &Value::Null, &json!("tok")));
+    }
+
+    #[test]
+    fn a_long_track_comes_in_pieces() {
+        let t = |protocol: &str| json!({ "url": "u", "format": { "protocol": protocol, "mime_type": "audio/mpeg" } });
+        let data = json!({ "media": { "transcodings": [t("progressive"), t("hls")] } });
+        let first = |ms| best_for(&data, ms)[0]["format"]["protocol"].clone();
+        assert_eq!((first(3 * 60 * 1000), first(60 * 60 * 1000)), (json!("progressive"), json!("hls")));
     }
 
     #[test]

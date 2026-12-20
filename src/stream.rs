@@ -107,7 +107,8 @@ struct Inner {
 impl Inner {
     /// Whether block `i` belongs in memory now.
     fn in_window(&self, i: usize) -> bool {
-        !self.windowed || self.wants.is_empty() || self.wants.iter().any(|&(_, w)| i + BEHIND >= w && i < w + AHEAD)
+        // The first one stays: a seek in an fMP4 stream reads its init again.
+        !self.windowed || i == 0 || self.wants.is_empty() || self.wants.iter().any(|&(_, w)| i + BEHIND >= w && i < w + AHEAD)
     }
 }
 
@@ -220,6 +221,11 @@ impl Shared {
         let mut shared = Self::from_bytes(vec![0], duration_ms, None);
         Arc::get_mut(&mut shared).expect("just made").drm = Some(track_id);
         shared
+    }
+
+    /// A SoundCloud stream's segments, read as one file.
+    pub fn is_joined(&self) -> bool {
+        self.joined
     }
 
     /// A buffer that already holds the whole file (a downloaded song).
@@ -855,18 +861,26 @@ pub struct Joined {
     ends: Vec<u64>,
     count: usize,
     pos: u64,
+    /// Read from this segment on, after the init one (the first `init`, 0 or 1).
+    init: usize,
+    from: usize,
 }
 
 impl Joined {
     fn new(shared: Arc<Shared>) -> Self {
         let count = shared.segments.as_ref().map_or(0, |s| s.len());
-        Self { reader: StreamReader::new(shared), ends: Vec::new(), count, pos: 0 }
+        Self { reader: StreamReader::new(shared), ends: Vec::new(), count, pos: 0, init: 0, from: 0 }
+    }
+
+    /// The buffer's block behind the `i`th one read.
+    fn block(&mut self, i: usize) -> io::Result<Bytes> {
+        self.reader.block_at(if i < self.init { i } else { i + self.from })
     }
 
     /// Learns block ends until one passes `pos` (or there are no more).
     fn reach(&mut self, pos: u64) -> io::Result<()> {
         while self.ends.len() < self.count && self.ends.last().is_none_or(|&end| end <= pos) {
-            let len = self.reader.block_at(self.ends.len())?.len() as u64;
+            let len = self.block(self.ends.len())?.len() as u64;
             self.ends.push(self.ends.last().copied().unwrap_or(0) + len);
         }
         Ok(())
@@ -881,7 +895,7 @@ impl Read for Joined {
             return Ok(0);
         }
         let start = i.checked_sub(1).map_or(0, |i| self.ends[i]);
-        let block = self.reader.block_at(i)?;
+        let block = self.block(i)?;
         let off = (self.pos - start) as usize;
         let n = out.len().min(block.len().saturating_sub(off));
         out[..n].copy_from_slice(&block[off..off + n]);
@@ -922,6 +936,32 @@ fn joined_decoder(shared: Arc<Shared>, seekable: bool) -> anyhow::Result<TrackDe
         None => builder,
     };
     Ok(TrackDecoder::Pieces(Box::new(builder.build()?)))
+}
+
+/// Where reading starts for `secs`: whether an init segment goes first (an fMP4 one's first
+/// two both start at 0), and the segment holding that time, counted past it.
+fn segment_at(starts: &[f64], secs: f64) -> (usize, usize) {
+    let init = usize::from(starts.len() > 1 && starts[1] == 0.0);
+    (init, starts[init..].partition_point(|&s| s <= secs).saturating_sub(1))
+}
+
+/// A SoundCloud stream opened at `pos`: only the segment holding it is waited for, where a
+/// seekable decoder waits for every one (a whole hour-long mix).
+pub fn joined_at(shared: Arc<Shared>, pos: Duration) -> anyhow::Result<TrackDecoder> {
+    let starts = shared.segments.clone().ok_or_else(|| anyhow::anyhow!("not a segmented stream"))?;
+    let (init, from) = segment_at(&starts, pos.as_secs_f64());
+    let mut reader = Joined::new(shared);
+    (reader.init, reader.from, reader.count) = (init, from, reader.count - from);
+    use rodio::Source;
+    let mut decoder = rodio::Decoder::builder().with_data(reader).with_seekable(false).with_gapless(false).build()?;
+    let into = (pos.as_secs_f64() - starts[init + from]).max(0.0);
+    let samples = (into * f64::from(decoder.sample_rate().get())) as u64 * u64::from(decoder.channels().get());
+    for _ in 0..samples {
+        if decoder.next().is_none() {
+            break;
+        }
+    }
+    Ok(TrackDecoder::Pieces(Box::new(decoder)))
 }
 
 /// Open a decoder over `shared`. Non-seekable AAC decoders start after the first
@@ -1235,6 +1275,16 @@ mod joined_tests {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_seek_reads_from_its_segment() {
+        // fMP4: the init and the first media segment both start at 0.
+        let mp4 = [0.0, 0.0, 10.0, 20.0];
+        assert_eq!(super::segment_at(&mp4, 0.0), (1, 0));
+        assert_eq!(super::segment_at(&mp4, 19.9), (1, 1));
+        assert_eq!(super::segment_at(&mp4, 99.0), (1, 2));
+        assert_eq!(super::segment_at(&[0.0, 10.0, 20.0], 10.0), (0, 1));
+    }
+
     use std::time::{Duration, Instant};
 
     use rodio::Source;

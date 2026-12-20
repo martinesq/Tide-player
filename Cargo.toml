@@ -1,6 +1,6 @@
 [package]
 name = "tide-rust"
-version = "5.0.4"
+version = "5.0.5"
 edition = "2024"
 license = "GPL-3.0-only AND AGPL-3.0-or-later"
 repository = "https://github.com/martinesq/Tide-player"
