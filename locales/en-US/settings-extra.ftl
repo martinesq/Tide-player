@@ -30,6 +30,3 @@ settings-spotify-cookie-save = Save
 settings-spotify-cookie-bad = That isn't an sp_dc cookie.
 
 settings-plugins = Plugins
-plugins-coming-soon = Coming soon
-plugins-spotify-adblock = Spotify ad block
-plugins-spotify-adblock-desc = Skips Spotify's audio ads in the player. Applies the next time Spotify opens.

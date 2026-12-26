@@ -3883,23 +3883,8 @@ fn settings_window(app: &mut App, ui: &mut Ui) {
 
 /// Settings › Advanced: how the window's drawn, which takes a restart.
 /// Settings › Plugins: optional extras, each for one music source, off until switched on.
-fn settings_plugins(app: &mut App, ui: &mut Ui) {
-    let dir = app.backend.data_dir().to_owned();
-    settings_section(ui, tr!("settings-plugins"), None, None, |ui| {
-        let ready = crate::plugins::SPOTIFY_ADBLOCK_READY;
-        let mut on = ready && crate::plugins::spotify_adblock(&dir);
-        let title = tr!("plugins-spotify-adblock");
-        let desc = tr!("plugins-spotify-adblock-desc");
-        setting_row(ui, title, Some(desc), |ui| {
-            let changed = ui.add_enabled_ui(ready, |ui| toggle(ui, &mut on, title).changed()).inner;
-            if changed && let Err(e) = crate::plugins::save_spotify_adblock(&dir, on) {
-                log::warn!("plugins: couldn't save the setting: {e}");
-            }
-            if !ready {
-                ui.label(egui::RichText::new(tr!("plugins-coming-soon")).font(theme::semibold(12.5)).color(theme::text_dim()));
-            }
-        });
-    });
+fn settings_plugins(_app: &mut App, ui: &mut Ui) {
+    settings_section(ui, tr!("settings-plugins"), None, None, |_| {});
 }
 
 fn settings_advanced(app: &mut App, ui: &mut Ui) {
