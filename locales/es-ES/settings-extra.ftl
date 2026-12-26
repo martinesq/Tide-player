@@ -28,3 +28,8 @@ settings-spotify-cookie = Cookie sp_dc de Spotify
 settings-spotify-cookie-desc = En lugar de la ventana de inicio de sesión, pega la cookie sp_dc de open.spotify.com.
 settings-spotify-cookie-save = Guardar
 settings-spotify-cookie-bad = Eso no es una cookie sp_dc.
+
+settings-plugins = Plugins
+plugins-coming-soon = Próximamente
+plugins-spotify-adblock = Bloqueo de anuncios de Spotify
+plugins-spotify-adblock-desc = Salta los anuncios de audio de Spotify en el reproductor. Se aplica la próxima vez que se abre Spotify.

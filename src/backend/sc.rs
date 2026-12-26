@@ -8,6 +8,8 @@ use crate::soundcloud::{self, Mode, is_id};
 const PLAYER_LIMIT: std::time::Duration = std::time::Duration::from_secs(20);
 const WARM_FOR: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 /// The next protected track, loaded ahead: its id, player and when.
+/// Which start of a protected track is the newest: its player is the only one that stays.
+static TURN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static WARM: tokio::sync::Mutex<Option<(String, crate::drm::Player, std::time::Instant)>> = tokio::sync::Mutex::const_new(None);
 
 /// SoundCloud's HLS segments as the stream to buffer.
@@ -58,22 +60,10 @@ fn results(query: &str, found: soundcloud::Found) -> SearchResults {
 impl Backend {
     /// Up to `max` results of one kind, from the sources showing.
     async fn search_all(&self, query: &str, kind: u8, max: usize, me: bool) -> anyhow::Result<(Vec<Track>, Vec<Card>)> {
-        let mode = soundcloud::mode();
-        if mode == Mode::Sc {
-            return self.sc.search_kind(query, kind, max).await;
+        match soundcloud::mode() {
+            Mode::Sc => self.sc.search_kind(query, kind, max).await,
+            _ => ytm::search_kind(&self.api, query, kind, max, me).await,
         }
-        if mode == Mode::Ytm {
-            return ytm::search_kind(&self.api, query, kind, max, me).await;
-        }
-        let (yt, theirs) = tokio::join!(ytm::search_kind(&self.api, query, kind, max, me), self.sc.search_kind(query, kind, max));
-        let theirs = theirs.unwrap_or_else(|e| {
-            log::warn!("SoundCloud search: {e:#}");
-            Default::default()
-        });
-        let (mut tracks, mut cards) = yt?;
-        tracks.extend(theirs.0);
-        cards.extend(theirs.1);
-        Ok((tracks, cards))
     }
 
     /// The first page at once: all of them take many requests, one after another.
@@ -88,7 +78,7 @@ impl Backend {
     }
 
     /// The answer to `req` when it's SoundCloud's, `None` when it's YouTube Music's.
-    pub(super) async fn soundcloud(&self, req: &Req, me: bool) -> Option<anyhow::Result<Option<Resp>>> {
+    pub(super) async fn soundcloud(&self, req: &Req) -> Option<anyhow::Result<Option<Resp>>> {
         let sc = &self.sc;
         let mode = soundcloud::mode();
         let answer: anyhow::Result<Option<Resp>> = match req {
@@ -116,34 +106,7 @@ impl Backend {
                 let terms = terms.into_iter().map(|text| ytm::Suggestion { text, forget: None }).collect();
                 Some(Resp::Suggest { query: query.clone(), round: *round, terms, hits: Vec::new() })
             }),
-            // Both: YouTube Music's Home with SoundCloud's rows after it.
-            Req::Home(None) if mode == Mode::Both => {
-                let (yt, theirs) = tokio::join!(ytm::home(&self.api, None, me), sc.home());
-                let theirs = theirs.unwrap_or_else(|e| {
-                    log::warn!("SoundCloud home: {e:#}");
-                    Vec::new()
-                });
-                yt.map(|mut page| {
-                    page.shelves.extend(theirs);
-                    Some(Resp::Home(page))
-                })
-            }
             Req::Search(query) if mode == Mode::Sc => sc.search(query).await.map(|f| Some(Resp::Search(results(query, f)))),
-            Req::Search(query) if mode == Mode::Both => {
-                let (yt, theirs) = tokio::join!(self.search(query.clone(), me), sc.search(query));
-                let theirs = theirs.unwrap_or_else(|e| {
-                    log::warn!("SoundCloud search: {e:#}");
-                    Default::default()
-                });
-                yt.map(|mut resp| {
-                    if let Resp::Search(found) = &mut resp {
-                        found.tracks.extend(theirs.tracks);
-                        found.artists.extend(theirs.artists);
-                        found.playlists.extend(theirs.playlists);
-                    }
-                    Some(resp)
-                })
-            }
             Req::Album { id, load } | Req::Playlist { id, load, .. } if is_id(id) => {
                 sc.list(id).await.map(|list| Some(Resp::Collection { load: *load, c: collection(id, list), more: false }))
             }
@@ -308,10 +271,9 @@ impl Backend {
     /// Starts the hidden player on a protected track, and keeps it in step with the engine
     /// until another song takes over.
     pub(super) async fn sc_protected(&self, shared: &Arc<Shared>, track_id: &str, generation: u64, at: std::time::Duration) -> anyhow::Result<()> {
-        use std::sync::atomic::{AtomicU64, Ordering};
+        use std::sync::atomic::Ordering;
         use std::time::{Duration, Instant};
         // A newer start (the same song again, say) retires the player before it.
-        static TURN: AtomicU64 = AtomicU64::new(0);
         let turn = TURN.fetch_add(1, Ordering::Relaxed) + 1;
         let warm = WARM.lock().await.take_if(|(id, player, made)| {
             let state = player.state();
@@ -376,4 +338,14 @@ impl Backend {
         let (url, size) = stream::probe_feed(&self.http(), url, soundcloud::UA).await?;
         Ok(ResolvedStream { media: stream::Media::Feed(url), starts: None, size, duration_ms, user_agent: soundcloud::UA.to_owned(), loudness_db: None, opus: false })
     }
+}
+
+/// The player on a protected track closes, at once: a start made after this keeps its own.
+pub(super) fn retire() {
+    TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The player made ready ahead closes.
+pub(super) async fn cool() {
+    *WARM.lock().await = None;
 }

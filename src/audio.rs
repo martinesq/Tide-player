@@ -277,6 +277,13 @@ impl AudioStatus {
         std::array::from_fn(|i| f32::from_bits(self.spectrum[i].load(Ordering::Relaxed)))
     }
 
+    /// What a player outside the engine is doing (Spotify's), for the bar to show.
+    pub fn mirror(&self, playing: bool, position_ms: u64, duration_ms: u64) {
+        self.playing.store(playing, Ordering::Relaxed);
+        self.duration_ms.store(duration_ms, Ordering::Relaxed);
+        self.set_position(position_ms);
+    }
+
     fn set_position(&self, ms: u64) {
         self.position_ms.store(ms, Ordering::Relaxed);
         self.sampled_at.store(now_ms(), Ordering::Relaxed);

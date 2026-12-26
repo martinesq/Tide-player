@@ -1,7 +1,7 @@
-//! The source selector (YT Music / SoundCloud / both) and SoundCloud's part of the app's
-//! state. The music itself comes through `crate::soundcloud`.
+//! SoundCloud's part of the app's state, and changing client (see `super::selector`).
+//! SoundCloud's state. The music itself comes through `crate::soundcloud`.
 
-use egui::{Align2, Color32, Rect, Sense, Ui, pos2, vec2};
+use egui::{Rect, Ui};
 
 use super::widgets;
 use super::*;
@@ -18,14 +18,12 @@ pub fn label(tab: Tab) -> &'static str {
     }
 }
 
-/// SoundCloud's entries in the sidebar. With both sources, YouTube Music's library is
-/// listed too, so only the way in, likes and playlists: the rest are chips on the Feed's.
+/// SoundCloud's entries in the sidebar.
 pub fn nav_items(mode: Mode) -> Vec<(char, &'static str, Page)> {
     let likes = (icon::HEART, crate::tr!("nav-liked-songs"), Page::Playlist(soundcloud::LIKES.into()));
     let feed = (icon::USERS, label(Tab::Feed), Page::Sc(Tab::Feed));
     match mode {
-        Mode::Ytm => Vec::new(),
-        Mode::Both => vec![feed, likes, (icon::LIBRARY, label(Tab::Playlists), Page::Sc(Tab::Playlists))],
+        Mode::Ytm | Mode::Spotify | Mode::All => Vec::new(),
         // Albums, stations and following are chips on these pages: the list of playlists
         // below needs the room.
         Mode::Sc => vec![
@@ -37,34 +35,16 @@ pub fn nav_items(mode: Mode) -> Vec<(char, &'static str, Page)> {
     }
 }
 
-/// Three segments in the title bar.
-pub fn selector(app: &mut App, ui: &mut Ui, rect: Rect) {
-    let accent = app.accent_color();
-    ui.painter().rect_filled(rect, 15.0, theme::glass(0.06));
-    // "SoundCloud" is the long one.
-    let mut x = rect.left();
-    for (mode, share) in [(Mode::Ytm, 0.33), (Mode::Sc, 0.40), (Mode::Both, 0.27)] {
-        let part = Rect::from_min_size(pos2(x, rect.top()), vec2(rect.width() * share, rect.height()));
-        x = part.right();
-        let resp = widgets::named(ui.interact(part, ui.scope_id().with(mode.key()), Sense::click()), mode.label()).on_hover_cursor(egui::CursorIcon::PointingHand);
-        let on = soundcloud::mode() == mode;
-        if on {
-            super::shell::gradient_pill(ui.painter(), part.shrink(2.0), 13.0, accent);
-        }
-        widgets::focus_ring(ui, &resp, part, 13.0);
-        let color = if on { Color32::WHITE } else if resp.hovered() { theme::text() } else { theme::text_dim() };
-        ui.painter().text(part.center(), Align2::CENTER_CENTER, mode.label(), theme::semibold(11.0), color);
-        if resp.clicked() && !on {
-            app.set_source(mode);
-        }
-    }
-}
-
 impl App {
     pub(super) fn set_source(&mut self, mode: Mode) {
         let from = soundcloud::mode();
         soundcloud::set_mode(mode);
         self.swap_queue(from, mode);
+        // Spotify's player stays while its song is on (what was loaded always does). Asked after
+        // the swap, which a paused song doesn't come through.
+        if matches!(mode, Mode::Ytm | Mode::Sc) && !self.current().is_some_and(|t| crate::spotify_player::is_id(&t.id)) {
+            self.spotify.stop();
+        }
         self.home = None;
         // The other source's Home, if still on its way, is dropped: ask again.
         self.home_loading = false;
@@ -140,7 +120,7 @@ impl App {
             self.backend.request(Req::ScTab(Tab::Playlists));
         }
         // Signed in or out since Home or this page loaded.
-        if changed && soundcloud::mode() != Mode::Ytm {
+        if changed && soundcloud::mode() == Mode::Sc {
             self.home = None;
             self.home_loading = false;
             self.refresh();

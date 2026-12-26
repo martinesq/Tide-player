@@ -358,7 +358,7 @@ pub fn title_tabs(app: &mut App, ui: &mut Ui) {
         ui.add_space(8.0);
         for (label, page) in [(crate::tr!("settings-home"), Page::Home), (crate::tr!("nav-explore"), Page::Explore)] {
             // SoundCloud has no Explore.
-            if page == Page::Explore && crate::soundcloud::mode() == crate::soundcloud::Mode::Sc {
+            if page == Page::Explore && crate::soundcloud::mode() != crate::soundcloud::Mode::Ytm {
                 continue;
             }
             let label = label.to_uppercase();
@@ -374,29 +374,30 @@ pub fn title_tabs(app: &mut App, ui: &mut Ui) {
             let fg = if selected { Color32::WHITE } else if resp.hovered() { theme::text() } else { theme::text_dim() };
             ui.painter().galley(rect.center() - galley.size() / 2.0, galley, fg);
             if resp.clicked() {
+                if page == Page::Home {
+                    app.spotify.go_home();
+                    app.tidemix.go_home();
+                    app.search_text.clear();
+                }
                 app.actions.push(Action::Go(page));
             }
         }
-        // RADIO plays rather than opening a page.
-        let label = crate::tr!("tide-radio").to_uppercase();
-        let galley = ui.painter().layout_no_wrap(label.clone(), theme::bold(15.0), Color32::PLACEHOLDER);
-        let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 36.0, 36.0), Sense::click());
-        let resp = named(resp, &label).on_hover_cursor(egui::CursorIcon::PointingHand);
-        widgets::focus_ring(ui, &resp, rect, 18.0);
-        let fg = if resp.hovered() { theme::text() } else { theme::text_dim() };
-        ui.painter().galley(rect.center() - galley.size() / 2.0, galley, fg);
-        if resp.clicked() {
-            app.actions.push(Action::MyRadio);
+        if matches!(crate::soundcloud::mode(), crate::soundcloud::Mode::Ytm | crate::soundcloud::Mode::Sc) {
+            // RADIO plays rather than opening a page.
+            let label = crate::tr!("tide-radio").to_uppercase();
+            let galley = ui.painter().layout_no_wrap(label.clone(), theme::bold(15.0), Color32::PLACEHOLDER);
+            let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 36.0, 36.0), Sense::click());
+            let resp = named(resp, &label).on_hover_cursor(egui::CursorIcon::PointingHand);
+            widgets::focus_ring(ui, &resp, rect, 18.0);
+            let fg = if resp.hovered() { theme::text() } else { theme::text_dim() };
+            ui.painter().galley(rect.center() - galley.size() / 2.0, galley, fg);
+            if resp.clicked() {
+                app.actions.push(Action::MyRadio);
+            }
         }
     });
     let theme_at = theme_button(app, ui, full);
-    // The source selector, to the theme button's left.
-    let selector = Rect::from_min_size(pos2(theme_at.left() - 240.0, full.center().y - 15.0), vec2(232.0, 30.0));
-    super::soundcloud::selector(app, ui, selector);
-    // Tide's mark: a ring with a bite out of its top right.
-    let c = full.center();
-    let points: Vec<Pos2> = (0..=24).map(|i| (20.0 + i as f32 * 12.5).to_radians()).map(|a| pos2(c.x + 6.0 * a.cos(), c.y + 6.0 * a.sin())).collect();
-    ui.painter().add(egui::Shape::line(points, egui::Stroke::new(3.5, theme::text())));
+    super::selector::title(app, ui, full.center(), theme_at.left());
 }
 
 /// Tide's palette button, beside the window's buttons: the theme picker without going to Settings.
@@ -714,8 +715,29 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
     }
     let queue_on = app.queue_open;
     let mut toggle_queue = None;
-    nav(ui, icon::LIST_MUSIC, crate::tr!("ui-up-next"), Page::Transfer, false, &mut toggle_queue);
     let source = crate::soundcloud::mode();
+    let spotify = source == crate::soundcloud::Mode::Spotify;
+    let mixed = source == crate::soundcloud::Mode::All;
+    if spotify || mixed {
+        // Its own places.
+        let places = if mixed { super::tidemix::places(app) } else { super::spotify::places(app) };
+        for (i, (glyph, label, selected)) in places.into_iter().enumerate() {
+            let mut hit = None;
+            nav(ui, glyph, label, Page::Transfer, selected && (mixed || p == Page::Home), &mut hit);
+            if hit.is_some() {
+                let go = if mixed {
+                    super::tidemix::open_place(app, i)
+                } else {
+                    super::spotify::open_place(app, i);
+                    true
+                };
+                if go {
+                    go_to = Some(Page::Home);
+                }
+            }
+        }
+    }
+    nav(ui, icon::LIST_MUSIC, crate::tr!("ui-up-next"), Page::Transfer, false, &mut toggle_queue);
     if toggle_queue.is_some() {
         app.queue_open = !queue_on;
     }
@@ -730,13 +752,8 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
     if app.show_podcasts {
         tabs.push((icon::HEADPHONES, LibTab::Podcasts));
     }
-    // With both sources SoundCloud's entries need room too: Songs, Albums and Artists are
-    // chips on the Playlists page, so the playlists below keep their place.
-    if source == crate::soundcloud::Mode::Both {
-        tabs.retain(|(_, tab)| !matches!(tab, LibTab::Saved | LibTab::Albums | LibTab::Artists));
-    }
-    // SoundCloud alone has a library of its own, below.
-    if source == crate::soundcloud::Mode::Sc {
+    // The other clients have libraries of their own.
+    if source != crate::soundcloud::Mode::Ytm {
         tabs.clear();
     }
     for (glyph, tab) in tabs {
@@ -744,20 +761,17 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
     }
     for (glyph, label, page) in super::soundcloud::nav_items(source) {
         let selected = p == page;
-        let top = ui.cursor().top();
         nav(ui, glyph, label, page, selected, &mut go_to);
-        // Beside YouTube Music's own entries, say whose these are.
-        if source == crate::soundcloud::Mode::Both {
-            widgets::badge_at(ui, pos2(ui.max_rect().left() + icon_x + 9.0, top + nav_h / 2.0 + 7.0), 6.0, true);
-        }
     }
-    if source != crate::soundcloud::Mode::Ytm && app.sc_account.is_none() && t < 0.5 {
+    if source == crate::soundcloud::Mode::Sc && app.sc_account.is_none() && t < 0.5 {
         ui.add_space(8.0);
         if widgets::pill(ui, crate::tr!("tide-sc-sign-in"), Some(icon::CIRCLE_USER), true).clicked() {
             app.sc_sign_in();
         }
     }
-    nav(ui, icon::SPARKLES, crate::tr!("tide-replay"), Page::Replay, p == Page::Replay, &mut go_to);
+    if !spotify {
+        nav(ui, icon::SPARKLES, crate::tr!("tide-replay"), Page::Replay, p == Page::Replay, &mut go_to);
+    }
 
     ui.add_space(10.0);
     let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
@@ -782,13 +796,23 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
     let list_h = (ui.available_height() - bottom_h).max(0.0);
     let bars = if t > 0.0 { egui::scroll_area::ScrollBarVisibility::AlwaysHidden } else { egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded };
     ui.allocate_ui(vec2(ui.available_width(), list_h), |ui| {
-        // YouTube Music's own prompt has no place when only SoundCloud shows.
+        // YouTube Music's own prompt and playlists have no place in another client.
+        if source == crate::soundcloud::Mode::All {
+            if t < 0.5 {
+                super::tidemix::playlists(app, ui);
+            }
+            return;
+        }
+        if source == crate::soundcloud::Mode::Spotify {
+            if t < 0.5 {
+                super::spotify::playlists(app, ui);
+            }
+            return;
+        }
         if source == crate::soundcloud::Mode::Sc && app.sc_account.is_none() {
             return;
         }
-        // With both sources and only SoundCloud signed in, its playlists are still listed.
-        let theirs_only = source == crate::soundcloud::Mode::Both && app.sc_account.is_some();
-        if !app.logged_in && source != crate::soundcloud::Mode::Sc && !theirs_only {
+        if !app.logged_in && source != crate::soundcloud::Mode::Sc {
             // In a low window it scrolls, as the playlists do, rather than run under Settings: no
             // taller than the room left (a scroll area is 64 pt at least, unless told otherwise).
             // The note and the rail's icon scroll apart: the note's offset would clip the icon.
@@ -843,17 +867,13 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
             // Last launch's list until the library arrives.
             use crate::soundcloud::Mode;
             let theirs = app.sc_pages.get(&crate::soundcloud::Tab::Playlists).and_then(Option::as_ref);
-            let mine = app.library.as_ref().map(|l| &l.playlists).or(app.sidebar_cache.as_ref()).filter(|_| source != Mode::Both || app.logged_in);
-            // shortcut: with both sources the cards are copied each frame; cache if libraries get huge.
+            let mine = app.library.as_ref().map(|l| &l.playlists).or(app.sidebar_cache.as_ref());
             let listed: Option<std::borrow::Cow<[Card]>> = match source {
                 Mode::Ytm => mine.map(|l| l.as_slice().into()),
                 Mode::Sc => theirs.map(|l| l.as_slice().into()),
-                Mode::Both => match theirs {
-                    Some(theirs) => Some(mine.into_iter().flatten().chain(theirs).cloned().collect::<Vec<_>>().into()),
-                    None => mine.map(|l| l.as_slice().into()),
-                },
+                Mode::Spotify | Mode::All => None,
             };
-            if source == Mode::Sc && listed.is_none() {
+            if source != Mode::Ytm && listed.is_none() {
                 return;
             }
             let Some(playlists) = listed else {
@@ -907,7 +927,6 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
                 let img_x = if item.rail_labels && t > 0.5 { rect.shrink2(vec2(item.side_margin, 0.0)).center().x } else { rect.left() + icon_x };
                 let img = Rect::from_center_size(pos2(img_x, rect.center().y), Vec2::splat(36.0));
                 paint_cover(ui, img, &c.thumbs, theme::thumb_radius(), 1.0);
-                widgets::source_badge(ui, img, widgets::target_id(&c.target));
                 if let Target::Album(id) | Target::Playlist(id) = &c.target {
                     widgets::download_veil(ui, img, theme::thumb_radius(), id);
                 }
@@ -962,6 +981,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
         // other, so the row stays there.
         let signed_in = match source {
             crate::soundcloud::Mode::Sc => app.sc_account.is_some() || t >= 0.5,
+            crate::soundcloud::Mode::Spotify => false,
             _ => app.logged_in,
         };
         if signed_in {
@@ -1176,6 +1196,10 @@ fn search_box_layout(
 }
 
 pub fn top_bar(app: &mut App, ui: &mut Ui) {
+    // Spotify's screen has its own title and search.
+    if app.own_screen() && crate::soundcloud::mode() == crate::soundcloud::Mode::Spotify {
+        return;
+    }
     let tb = &app.look().app.top_bar;
     let search_h = app.look().app.search_look.height;
     // What the theme puts behind the row, under its widgets.
@@ -1225,6 +1249,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) {
             ui.add_space(gap);
         }
         let title = match &app.page {
+            Page::Home if crate::soundcloud::mode() == crate::soundcloud::Mode::All => super::tidemix::title(app),
             Page::Home => Some(crate::tr!("settings-home")),
             Page::Explore => Some(crate::tr!("nav-explore")),
             Page::Library(tab) => Some(tab.label()),
@@ -1702,7 +1727,7 @@ fn suggested_hits(ui: &mut Ui, app: &mut App, follow: Option<usize>) {
         let before = app.actions.len();
         app.search_menu |= widgets::right_click_menu(&resp).close_behavior(behavior).show(|ui| widgets::card_menu_contents(ui, &c, liked, None, &mut app.actions)).is_some();
         if app.actions.len() > before {
-            acted = Some(app.actions[before..].iter().any(|a| matches!(a, Action::Open(_) | Action::Go(_) | Action::AddToPlaylist(_))));
+            acted = Some(app.actions[before..].iter().any(|a| matches!(a, Action::Open(_) | Action::Go(_) | Action::AddToPlaylist(_) | Action::AddToMix(_))));
         }
     }
     match acted {
@@ -2254,6 +2279,8 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
             }
             paint_cover(ui, art, &t.thumbs, thumb_r, 1.0);
         }
+        let from = if crate::spotify_player::is_id(&t.id) { crate::soundcloud::Mode::Spotify } else if crate::soundcloud::is_id(&t.id) { crate::soundcloud::Mode::Sc } else { crate::soundcloud::Mode::Ytm };
+        super::selector::badge(ui.painter(), art.right_bottom() - vec2(2.0, 2.0), 9.0, from);
         if ah > 0.0 {
             ui.painter().rect_filled(art, thumb_r, theme::shade(0.45 * ah));
             icon_at(ui, art.center(), if np_open { icon::CHEVRON_DOWN } else { icon::CHEVRON_UP }, 22.0, theme::with_alpha(Color32::WHITE, ah));
@@ -2430,7 +2457,8 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
         if active {
             ui.painter().circle_filled(pos2(r.center().x, (r.bottom() + 2.0).min(dot_floor)), 2.0, accent);
         }
-        resp.clicked()
+        // Mouse clicks only: clicked() also fires for accessibility and keyboard activation, which skipped songs on their own.
+        resp.clicked_by(egui::PointerButton::Primary)
     };
     let (outer, inner) = if tight { (108.0, 56.0) } else { (124.0, 64.0) };
     if ctl(ui, -outer, icon::SHUFFLE, crate::tr!("ui-shuffle"), app.queue.shuffled(), 18.0) {

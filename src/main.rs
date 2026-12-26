@@ -9,7 +9,9 @@ mod fullscreen;
 mod hls;
 mod proxy;
 mod renderer;
+mod plugins;
 mod rtss;
+mod spotify_adblock;
 mod airplay;
 mod analysis;
 mod bestmix;
@@ -57,6 +59,7 @@ mod recognize;
 mod remote;
 mod shader;
 mod soundcloud;
+mod spotify_player;
 mod sponsorblock;
 mod stream;
 mod theme;
@@ -108,7 +111,7 @@ fn main() -> eframe::Result {
     // Child-process modes for the webview windows (see login.rs / turnstile.rs).
     let mut args = std::env::args_os().skip(1);
     if let (Some(flag), Some(dir)) = (args.next(), args.next()) {
-        if flag == login::FLAG || flag == login::SPOTIFY_FLAG || flag == login::SOUNDCLOUD_FLAG || flag == turnstile::FLAG || flag == drm::FLAG {
+        if flag == login::FLAG || flag == login::SPOTIFY_FLAG || flag == login::SOUNDCLOUD_FLAG || flag == turnstile::FLAG || flag == drm::FLAG || flag == spotify_player::FLAG {
             // The parent hands its proxy setting down through the environment.
             proxy::init(std::path::Path::new(""));
             let language = args.next().and_then(|arg| arg.into_string().ok());
@@ -116,6 +119,10 @@ fn main() -> eframe::Result {
         }
         if flag == login::FLAG {
             login::child_main(login::Site::Google, dir.into());
+            return Ok(());
+        }
+        if flag == spotify_player::FLAG {
+            spotify_player::child_main(dir.into());
             return Ok(());
         }
         if flag == drm::FLAG {

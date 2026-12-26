@@ -39,8 +39,11 @@ mod responses;
 mod resume;
 mod row_drag;
 mod seek_wheel;
+mod selector;
 mod shell;
 mod soundcloud;
+mod tidemix;
+mod spotify;
 mod spotify_canvas;
 mod shuffle;
 mod titlebar;
@@ -306,7 +309,15 @@ pub enum Action {
     /// Keep a playlist at the top of the sidebar and Library › Playlists (true), or not.
     Pin(String, bool),
     AddToPlaylist(Vec<Track>),
+    /// Into one of Tide Mix's own playlists.
+    AddToMix(Vec<Track>),
     /// Rows (indices into the open playlist) to take out of it.
+    /// Ask for a playlist's name, then make or rename it.
+    NamePlaylist(tidemix::Naming, String),
+    /// Into one of your Spotify playlists.
+    SpotifyAdd(String, Vec<Track>),
+    /// A Spotify playlist's song up (true) or down.
+    MoveInList(usize, bool),
     RemoveFromPlaylist(Vec<usize>),
     /// A song of your own playlist dragged to the gap between rows, if `id` is still at `from`.
     PlaylistMove { from: usize, gap: usize, id: String },
@@ -357,7 +368,7 @@ enum NewCover {
 
 enum Dialog {
     /// `query` narrows the list down to the playlists whose names have its words.
-    PickPlaylist { tracks: Vec<Track>, query: String },
+    PickPlaylist { tracks: Vec<Track>, query: String, mix: bool },
     NewPlaylist { title: String, tracks: Vec<Track> },
     /// `thumbs`: its cover now; `cover`: what Save does to it.
     EditPlaylist { id: String, title: String, description: String, privacy: Option<String>, thumbs: Vec<crate::model::Thumb>, cover: Option<NewCover> },
@@ -789,6 +800,12 @@ pub struct App {
     /// The period the Replay page shows, in days (`None`: all time).
     replay_days: Option<u64>,
     sc_account: Option<crate::soundcloud::Account>,
+    /// Which client selector is on (see `selector`), and Spotify's screen.
+    selector_style: u8,
+    spotify: spotify::Spotify,
+    /// The playlist name being typed.
+    naming: Option<(tidemix::Naming, String)>,
+    tidemix: tidemix::Mix,
     /// Its sign-in window is open.
     sc_signing: Arc<AtomicBool>,
     /// SoundCloud's pages as they arrived; `None` inside: that one didn't load.
@@ -1354,6 +1371,10 @@ impl App {
             replay_done: None,
             replay_days: Some(30),
             sc_account: None,
+            selector_style: get("client_selector").and_then(|v| v.parse::<u8>().ok()).unwrap_or(1).min(1),
+            spotify: Default::default(),
+            naming: None,
+            tidemix: Default::default(),
             sc_signing: Default::default(),
             sc_pages: Default::default(),
             perf_prev: get("perf_prev").unwrap_or_default(),
@@ -1625,14 +1646,45 @@ impl App {
             self.settings_open = false;
         } else if self.search_all_shown().is_some() {
             self.show_search_all(None);
+        } else if self.own_step(false) {
         } else if let Some(p) = self.back.pop() {
             self.forward.push(std::mem::replace(&mut self.page, p));
             self.page_loaded();
         }
     }
 
+    /// Whether the page on show is one Tide draws for Spotify or the Mix.
+    fn own_screen(&self) -> bool {
+        use crate::soundcloud::Mode;
+        match crate::soundcloud::mode() {
+            Mode::Spotify => !matches!(self.page, Page::Settings | Page::Transfer | Page::Jam | Page::Pins | Page::Replay),
+            Mode::All => matches!(self.page, Page::Home | Page::Search(_)),
+            Mode::Ytm | Mode::Sc => false,
+        }
+    }
+
+    /// Back or forward inside such a screen, when it has where to go.
+    fn own_step(&mut self, ahead: bool) -> bool {
+        use crate::soundcloud::Mode;
+        if self.page != Page::Home {
+            return false;
+        }
+        match crate::soundcloud::mode() {
+            Mode::Spotify => {
+                let s = &mut self.spotify;
+                if ahead { s.history.forward(&mut s.view) } else { s.history.back(&mut s.view) }
+            }
+            Mode::All => {
+                let m = &mut self.tidemix;
+                if ahead { m.history.forward(&mut m.view) } else { m.history.back(&mut m.view) }
+            }
+            Mode::Ytm | Mode::Sc => false,
+        }
+    }
+
     fn nav_forward(&mut self) {
-        if let Some(p) = self.forward.pop() {
+        if self.own_step(true) {
+        } else if let Some(p) = self.forward.pop() {
             self.back.push(std::mem::replace(&mut self.page, p));
             self.page_loaded();
         }
@@ -1758,6 +1810,11 @@ impl App {
         self.loading = (req.is_some() || coming) && !cached;
         self.load_failed = false;
         self.offline = false;
+        // Spotify's and the Mix's screens ask for their own.
+        let req = req.filter(|_| !self.own_screen());
+        if self.own_screen() {
+            self.loading = false;
+        }
         match req {
             Some(Req::Library) => self.request_library(),
             Some(r) => self.backend.request(r),
@@ -2349,6 +2406,8 @@ impl eframe::App for App {
                 .show_separator_line(false)
                 .show(ui, |ui| shell::title_tabs(self, ui));
         }
+        spotify::outside(self, &ctx);
+        tidemix::naming(self, &ctx);
         self.queue_float = None;
         if self.fullscreen || covered {
             shell::sidebar_resize_settle(self, &ctx);
@@ -2686,6 +2745,7 @@ impl eframe::App for App {
         storage.set_string("trim_secs", self.trim_secs.to_string());
         storage.set_string("tide_language_set", "1".to_owned());
         storage.set_string("source", crate::soundcloud::mode().key().to_owned());
+        storage.set_string("client_selector", self.selector_style.to_string());
         storage.set_string("perf_prev", self.perf_prev.clone());
         storage.set_string("reactive_bg", b(self.reactive_bg));
         storage.set_string("visualizer", b(self.visualizer));

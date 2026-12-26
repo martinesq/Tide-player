@@ -9,6 +9,8 @@
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use std::sync::Arc;
+
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use base64::Engine;
 use futures_util::{StreamExt, TryStreamExt, stream};
@@ -19,6 +21,7 @@ use sha1::Sha1;
 use crate::ytmapi::between;
 
 pub mod canvas;
+mod edit;
 
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 const SECRETS_URL: &str = "https://code.thetadev.de/ThetaDev/spotify-secrets/raw/branch/main/secrets/secretDict.json";
@@ -33,7 +36,10 @@ const PAGE: usize = 343;
 const LIBRARY_PAGE: usize = 50;
 const CDN: &str = "https://open.spotifycdn.com/cdn/build/web-player/";
 /// The persisted queries this reads, found in the web player's bundle.
-const OPERATIONS: [&str; 4] = ["fetchPlaylist", "fetchLibraryTracks", "libraryV3", "profileAttributes"];
+const OPERATIONS: [&str; 11] = [
+    "fetchPlaylist", "fetchLibraryTracks", "libraryV3", "profileAttributes", "searchDesktop", "home",
+    "addToLibrary", "removeFromLibrary", "addToPlaylist", "removeFromPlaylist", "moveItemsInPlaylist",
+];
 /// Where the query hashes are cached, so a new bundle (several MB) is read once per web-player release.
 const HASH_CACHE: &str = "spotify_queries.json";
 
@@ -50,12 +56,25 @@ pub struct Track {
     /// Length in seconds, when Spotify gives one.
     #[serde(default)]
     pub duration: Option<u32>,
+    /// `spotify:track:<id>`, to play that very song.
+    #[serde(default)]
+    pub uri: Option<String>,
+    /// Its place in the playlist it came from, to take it out or move it.
+    #[serde(default)]
+    pub uid: Option<String>,
 }
 
 impl Track {
     pub fn artist_line(&self) -> String {
         self.artists.join(", ")
     }
+}
+
+pub struct Found {
+    pub tracks: Arc<Vec<Track>>,
+    pub artists: Vec<Card>,
+    pub albums: Vec<Card>,
+    pub playlists: Vec<Card>,
 }
 
 pub struct Playlist {
@@ -129,6 +148,21 @@ pub struct Client {
     client_token: String,
     client_version: String,
     hashes: Hashes,
+    device_id: String,
+}
+
+/// One of Home's rows.
+pub struct Shelf {
+    pub title: String,
+    pub cards: Vec<Card>,
+}
+
+pub struct Card {
+    /// `spotify:{playlist,album,artist,track}:<id>`, or the liked songs' own.
+    pub uri: String,
+    pub name: String,
+    pub by: String,
+    pub art: Option<String>,
 }
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
@@ -170,7 +204,7 @@ impl Client {
         let (token, hashes) = tokio::try_join!(access_token(&http, sp_dc, &device_id), query_hashes(&http, &bundle, data_dir))?;
         let (access_token, client_id) = token;
         let client_token = client_token(&http, &client_version, &client_id, &device_id).await?;
-        Ok(Self { http, access_token, client_token, client_version, hashes })
+        Ok(Self { http, access_token, client_token, client_version, hashes, device_id })
     }
 
     fn hash(&self, operation: &str) -> Result<&str> {
@@ -194,13 +228,18 @@ impl Client {
                 .send()
                 .await;
             tries += 1;
-            match resp.and_then(|r| r.error_for_status()) {
-                Ok(r) => return Ok(r.json().await?),
-                Err(e) if tries < 3 && e.status().is_none_or(|s| s.is_server_error() || s.as_u16() == 429) => {
-                    tokio::time::sleep(std::time::Duration::from_millis(500 * tries)).await;
+            // No URL in what's shown or logged: it carries the device id and the search.
+            match resp {
+                Ok(r) if r.status().is_success() => return Ok(r.json().await.map_err(reqwest::Error::without_url)?),
+                Ok(r) if tries < 3 && (r.status().is_server_error() || r.status().as_u16() == 429) => {}
+                Ok(r) => {
+                    let (status, why) = (r.status(), r.text().await.unwrap_or_default());
+                    bail!("Spotify's {operation} query failed: {status} {}", why.chars().take(300).collect::<String>());
                 }
-                Err(e) => return Err(e).with_context(|| format!("Spotify's {operation} query failed")),
+                Err(e) if tries < 3 => log::debug!("spotify {operation}: {}", e.without_url()),
+                Err(e) => return Err(e.without_url()).with_context(|| format!("Spotify's {operation} query failed")),
             }
+            tokio::time::sleep(std::time::Duration::from_millis(500 * tries)).await;
         }
     }
 
@@ -303,6 +342,52 @@ impl Client {
         })
     }
 
+    /// The web player's Home: its rows of playlists, albums and artists.
+    pub async fn home(&self) -> Result<Vec<Shelf>> {
+        // The web player's own variables; Spotify refuses the query without any of them.
+        let variables = json!({
+            "timeZone": "UTC", "sp_t": self.device_id, "facet": "", "sectionItemsLimit": 12,
+            "homeEndUserIntegration": "INTEGRATION_WEB_PLAYER", "includeHomeChapterVideoCards": false, "includeEpisodeContentRatingsV2": false,
+        });
+        let body = self.query("home", variables).await?;
+        let shelves = home_shelves(&body);
+        if shelves.is_empty() {
+            // Field names only, to tell what changed.
+            let keys = |v: &Value| v.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>().join(",")).unwrap_or_default();
+            bail!("Spotify's Home answered in a shape Tide doesn't read ({} / {})", keys(&body["data"]), keys(&body["data"]["home"]));
+        }
+        Ok(shelves)
+    }
+
+    /// A list's first songs and how long it is, to show something while the rest comes.
+    pub async fn head(&self, source: &Source) -> Result<(Vec<Track>, usize)> {
+        let (items, total) = match source {
+            Source::Liked => {
+                let body = self.query("fetchLibraryTracks", json!({"offset": 0, "limit": LIBRARY_PAGE})).await?;
+                let tracks = &body["data"]["me"]["library"]["tracks"];
+                (tracks["items"].clone(), tracks["totalCount"].as_u64())
+            }
+            Source::Playlist(id) => {
+                let page = self.page(id, 0, LIBRARY_PAGE).await?;
+                (page["content"]["items"].clone(), page["content"]["totalCount"].as_u64())
+            }
+        };
+        let tracks = items.as_array().into_iter().flatten().filter_map(parse_track).collect();
+        Ok((tracks, total.unwrap_or(0) as usize))
+    }
+
+    /// What matches `term`, as the web player's own search lists it.
+    pub async fn search(&self, term: &str) -> Result<Found> {
+        let variables = json!({
+            "searchTerm": term, "offset": 0, "limit": 40, "numberOfTopResults": 5, "includeAudiobooks": false,
+            "includeArtistHasConcertsField": false, "includePreReleases": false, "includeLocalConcertsField": false, "includeAuthors": false,
+        });
+        let body = self.query("searchDesktop", variables).await?;
+        let items = body["data"]["searchV2"]["tracksV2"]["items"].as_array().context("Spotify's search answered in a shape Tide doesn't read")?;
+        let cards = |key: &str| body["data"]["searchV2"][key]["items"].as_array().into_iter().flatten().filter_map(|i| home_card(&i["data"])).collect();
+        Ok(Found { tracks: Arc::new(items.iter().filter_map(parse_track).collect()), artists: cards("artists"), albums: cards("albumsV2"), playlists: cards("playlists") })
+    }
+
     /// The signed-in user's Liked Songs: the first page for the total, then the rest at once.
     pub async fn liked(&self, on_progress: impl Fn(usize, usize)) -> Result<Playlist> {
         let page = |offset: usize| async move {
@@ -361,6 +446,31 @@ impl Client {
     }
 }
 
+fn home_shelves(body: &Value) -> Vec<Shelf> {
+    let sections = body["data"]["home"]["sectionContainer"]["sections"]["items"].as_array();
+    sections
+        .into_iter()
+        .flatten()
+        .filter_map(|section| {
+            let title = &section["data"]["title"];
+            let title = title["transformedLabel"].as_str().or(title["text"].as_str()).unwrap_or_default().to_owned();
+            let items = section["sectionItems"]["items"].as_array()?;
+            let cards: Vec<Card> = items.iter().filter_map(|i| home_card(&i["content"]["data"])).collect();
+            (!cards.is_empty()).then_some(Shelf { title, cards })
+        })
+        .collect()
+}
+
+fn home_card(data: &Value) -> Option<Card> {
+    let uri = data["uri"].as_str()?.to_owned();
+    let name = data["name"].as_str().or(data["profile"]["name"].as_str())?.trim().to_owned();
+    let by = data["ownerV2"]["data"]["name"].as_str().or(data["artists"]["items"][0]["profile"]["name"].as_str()).unwrap_or_default().to_owned();
+    let art = [&data["images"]["items"][0]["sources"], &data["coverArt"]["sources"], &data["visuals"]["avatarImage"]["sources"], &data["albumOfTrack"]["coverArt"]["sources"]]
+        .into_iter()
+        .find_map(art);
+    Some(Card { uri, name, by, art })
+}
+
 fn library_entry(item: &Value) -> Option<Entry> {
     let data = if item["data"].is_object() { &item["data"] } else { item };
     match data["__typename"].as_str()? {
@@ -382,14 +492,15 @@ fn library_entry(item: &Value) -> Option<Entry> {
     }
 }
 
-/// The smallest image at least 60 px wide (Spotify lists 64, 300 and 640).
+/// The smallest image at least 300 px wide (Spotify lists 64, 300 and 640): cards and the
+/// player draw it big. Sizes not given: the first, which is the largest.
 fn art(sources: &Value) -> Option<String> {
     let list = sources.as_array()?;
     let width = |s: &Value| s["width"].as_u64().unwrap_or(0);
     list.iter()
-        .filter(|s| width(s) >= 60)
+        .filter(|s| width(s) >= 300)
         .min_by_key(|s| width(s))
-        .or_else(|| list.first())
+        .or_else(|| list.iter().rev().max_by_key(|s| width(s)))
         .and_then(|s| s["url"].as_str())
         .map(str::to_owned)
 }
@@ -412,10 +523,12 @@ fn parse_track(item: &Value) -> Option<Track> {
     if track["data"].is_object() {
         track = &track["data"];
     }
+    let wrapper = ["itemV2", "item", "track"].iter().map(|k| &item[k]).find(|v| v.is_object()).unwrap_or(item);
+    let uri = [&track["uri"], &wrapper["_uri"], &wrapper["uri"]].into_iter().find_map(Value::as_str).filter(|u| u.starts_with("spotify:track:")).map(str::to_owned);
     let name = track["name"].as_str()?.trim();
     if track["__typename"] == "LocalTrack" {
         let artists = split_artists(track["artistName"].as_str().unwrap_or_default());
-        return (!name.is_empty()).then(|| Track { name: name.to_owned(), artists, local: true, art: None, duration: None });
+        return (!name.is_empty()).then(|| Track { name: name.to_owned(), artists, local: true, art: None, duration: None, uri: None, uid: item["uid"].as_str().map(str::to_owned) });
     }
     let artists = track["artists"]["items"].as_array().or(track["artists"].as_array())?;
     let artists: Vec<String> = artists
@@ -430,7 +543,7 @@ fn parse_track(item: &Value) -> Option<Track> {
         .into_iter()
         .find_map(Value::as_u64)
         .map(|ms| ((ms + 500) / 1000) as u32);
-    (!name.is_empty() && !artists.is_empty()).then(|| Track { name: name.to_owned(), artists, local: false, art, duration })
+    (!name.is_empty() && !artists.is_empty()).then(|| Track { name: name.to_owned(), artists, local: false, art, duration, uri, uid: item["uid"].as_str().map(str::to_owned) })
 }
 
 /// A local file's artist field, which lists every artist in one string.
@@ -531,6 +644,10 @@ async fn query_hashes(http: &reqwest::Client, bundle: &str, data_dir: &Path) -> 
     if let Some(h) = std::fs::read(&cache).ok().and_then(|b| serde_json::from_slice::<Hashes>(&b).ok())
         && h.bundle == bundle
         && h.ops.contains_key("fetchPlaylist")
+        && h.ops.contains_key("searchDesktop")
+        && h.ops.contains_key("home")
+        && h.ops.contains_key("addToLibrary")
+        && h.ops.contains_key("moveItemsInPlaylist")
     {
         return Ok(h);
     }
@@ -564,7 +681,7 @@ async fn query_hashes(http: &reqwest::Client, bundle: &str, data_dir: &Path) -> 
 }
 
 fn find_hash(js: &str, operation: &str) -> Option<String> {
-    let hash = between(js, &format!(r#""{operation}","query",""#), "\"")?;
+    let hash = ["query", "mutation"].iter().find_map(|kind| between(js, &format!(r#""{operation}","{kind}",""#), "\""))?;
     (hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit())).then(|| hash.to_owned())
 }
 
@@ -625,6 +742,23 @@ mod tests {
         assert!(Source::parse("https://open.spotify.com/collection/tracks").unwrap() == Source::Liked);
         assert!(Source::parse("https://evil.com/playlist/37i9dQZF1DXcBWIGoYBM5M").is_err());
         assert!(Source::parse("https://open.spotify.com/album/37i9dQZF1DXcBWIGoYBM5M").is_err());
+    }
+
+    #[test]
+    fn home_rows_and_cards() {
+        let body = json!({"data": {"home": {"sectionContainer": {"sections": {"items": [
+            {"data": {"title": {"transformedLabel": "Para vos"}}, "sectionItems": {"items": [
+                {"content": {"data": {"uri": "spotify:playlist:p", "name": " Mix ", "ownerV2": {"data": {"name": "Spotify"}}, "images": {"items": [{"sources": [{"url": "https://i/1", "width": 64}]}]}}}},
+                {"content": {"data": {"uri": "spotify:artist:a", "profile": {"name": "Alguien"}}}},
+                {"content": {"data": {"__typename": "NotFound"}}},
+            ]}},
+            {"data": {"title": {"text": "Vacía"}}, "sectionItems": {"items": []}},
+        ]}}}}});
+        let shelves = home_shelves(&body);
+        assert_eq!(shelves.len(), 1);
+        assert_eq!((shelves[0].title.as_str(), shelves[0].cards.len()), ("Para vos", 2));
+        assert_eq!((shelves[0].cards[0].name.as_str(), shelves[0].cards[0].by.as_str()), ("Mix", "Spotify"));
+        assert_eq!(shelves[0].cards[1].name, "Alguien");
     }
 
     #[test]

@@ -1280,6 +1280,16 @@ impl Backend {
         let _ = tokio::task::spawn_blocking(move || crate::login::forget(&profile)).await;
     }
 
+    /// An answer worked out outside the backend, taken as one of its own.
+    pub fn answer(&self, resp: Resp) {
+        let _ = self.tx.send(resp);
+        self.wake();
+    }
+
+    pub fn sc(&self) -> Arc<crate::soundcloud::Client> {
+        self.sc.clone()
+    }
+
     pub fn api(&self) -> Arc<ytmapi::Api> {
         self.api.clone()
     }
@@ -1291,6 +1301,13 @@ impl Backend {
 
     pub fn spawn<F: Future<Output = ()> + Send + 'static>(&self, f: F) {
         self.rt.spawn(f);
+    }
+
+    /// Closes SoundCloud's hidden players (their memory): the one on a song now set aside,
+    /// and the one made ready for the next. Playing that song again starts another.
+    pub fn release_protected(&self) {
+        sc::retire();
+        self.spawn(sc::cool());
     }
 
     pub fn wake(&self) {
@@ -1502,7 +1519,7 @@ impl Backend {
         // A Home asked for under another source is dropped, not shown under this one.
         let home_of = matches!(req, Req::Home(_) | Req::HomeMore(_)).then(crate::soundcloud::mode);
         let res: anyhow::Result<Option<Resp>> = async {
-            if let Some(answer) = self.soundcloud(&req, me).await {
+            if let Some(answer) = self.soundcloud(&req).await {
                 return answer;
             }
             Ok(Some(match req {

@@ -1,3 +1,11 @@
 /target
 installer/Output/
 .claude/
+
+# Kept out of the public repo on purpose: the Spotify ad block stays local, so the
+# release is built with it but its source is never pushed. The tree won't compile
+# without this file; build releases from a local copy that has it.
+/src/spotify_adblock.rs
+
+# Runtime logs: they hold listening activity (track IDs). Never push.
+*.log

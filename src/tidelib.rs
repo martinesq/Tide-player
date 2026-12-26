@@ -21,9 +21,10 @@ struct Store {
     dir: PathBuf,
     pins: Vec<Track>,
     plays: Vec<Play>,
+    mixes: Vec<Mixed>,
 }
 
-static STORE: Mutex<Store> = Mutex::new(Store { dir: PathBuf::new(), pins: Vec::new(), plays: Vec::new() });
+static STORE: Mutex<Store> = Mutex::new(Store { dir: PathBuf::new(), pins: Vec::new(), plays: Vec::new(), mixes: Vec::new() });
 
 fn read<T: serde::de::DeserializeOwned + Default>(path: &Path) -> T {
     let Ok(text) = std::fs::read_to_string(path) else { return T::default() };
@@ -45,7 +46,83 @@ fn write<T: serde::Serialize>(path: &Path, value: &T) -> bool {
 }
 
 pub fn init(dir: &Path) {
-    *STORE.lock().unwrap() = Store { dir: dir.to_owned(), pins: read(&dir.join("pins.json")), plays: read(&dir.join("replay.json")) };
+    *STORE.lock().unwrap() = Store { dir: dir.to_owned(), pins: read(&dir.join("pins.json")), plays: read(&dir.join("replay.json")), mixes: read(&dir.join("mixes.json")) };
+}
+
+/// A playlist of Tide's own: songs from any client, kept on this computer.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct Mixed {
+    pub name: String,
+    pub tracks: Vec<Track>,
+    /// Shown first.
+    #[serde(default)]
+    pub pinned: bool,
+}
+
+pub fn mixes() -> Vec<Mixed> {
+    STORE.lock().unwrap().mixes.clone()
+}
+
+fn change_mixes<R>(f: impl FnOnce(&mut Vec<Mixed>) -> R) -> R {
+    let mut s = STORE.lock().unwrap();
+    let out = f(&mut s.mixes);
+    if !s.dir.as_os_str().is_empty() {
+        write(&s.dir.join("mixes.json"), &s.mixes);
+    }
+    out
+}
+
+/// A new empty one; its place in the list.
+pub fn new_mix(name: &str) -> usize {
+    change_mixes(|m| {
+        m.push(Mixed { name: name.to_owned(), tracks: Vec::new(), pinned: false });
+        m.len() - 1
+    })
+}
+
+pub fn pin_mix(at: usize, on: bool) {
+    change_mixes(|m| {
+        if let Some(list) = m.get_mut(at) {
+            list.pinned = on;
+        }
+    });
+}
+
+/// Songs already in it aren't added twice.
+pub fn add_to_mix(at: usize, tracks: &[Track]) {
+    change_mixes(|m| {
+        if let Some(list) = m.get_mut(at) {
+            for t in tracks {
+                if !list.tracks.iter().any(|have| have.id == t.id) {
+                    list.tracks.push(t.clone());
+                }
+            }
+        }
+    });
+}
+
+pub fn remove_from_mix(at: usize, song: usize) {
+    change_mixes(|m| {
+        if let Some(list) = m.get_mut(at)
+            && song < list.tracks.len()
+        {
+            list.tracks.remove(song);
+        }
+    });
+}
+
+pub fn rename_mix(at: usize, name: &str) {
+    if mixes().get(at).is_some_and(|m| m.name != name) {
+        change_mixes(|m| m[at].name = name.to_owned());
+    }
+}
+
+pub fn delete_mix(at: usize) {
+    change_mixes(|m| {
+        if at < m.len() {
+            m.remove(at);
+        }
+    });
 }
 
 pub fn pins() -> Vec<Track> {

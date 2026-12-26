@@ -37,17 +37,20 @@ pub enum Mode {
     #[default]
     Ytm,
     Sc,
-    Both,
+    Spotify,
+    /// The three together (see `ui::mix`).
+    All,
 }
 
 impl Mode {
-    pub const ALL: [Mode; 3] = [Mode::Ytm, Mode::Sc, Mode::Both];
+    pub const ALL: [Mode; 4] = [Mode::Ytm, Mode::Sc, Mode::Spotify, Mode::All];
 
     pub fn key(self) -> &'static str {
         match self {
             Mode::Ytm => "ytm",
             Mode::Sc => "sc",
-            Mode::Both => "both",
+            Mode::Spotify => "spotify",
+            Mode::All => "all",
         }
     }
 
@@ -59,7 +62,8 @@ impl Mode {
         match self {
             Mode::Ytm => "YT Music",
             Mode::Sc => "SoundCloud",
-            Mode::Both => "YT & SC",
+            Mode::Spotify => "Spotify",
+            Mode::All => "Tide Mix",
         }
     }
 }

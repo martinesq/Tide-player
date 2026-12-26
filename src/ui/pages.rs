@@ -48,6 +48,12 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
     let out = area.show(ui, |ui| {
         ui.set_max_width((ui.available_width() - 20.0).max(0.0));
         ui.add_space(18.0 * (1.0 - t) + insets[0]);
+        if app.own_screen() {
+            return match crate::soundcloud::mode() {
+                crate::soundcloud::Mode::All => super::tidemix::page(app, ui),
+                _ => super::spotify::page(app, ui),
+            };
+        }
         match &page {
             Page::Home => home(app, ui, now),
             Page::Explore => explore(app, ui, now),
@@ -1218,7 +1224,6 @@ fn top_result(ui: &mut Ui, c: &Card, liked: bool, pick: bool, acts: &mut Vec<Act
         ui.painter().rect_filled(rect, 14.0, theme::glass(0.07 + 0.05 * h));
         let img = Rect::from_min_size(rect.min + vec2(20.0, 20.0), Vec2::splat(110.0));
         paint_cover(ui, img, &c.thumbs, if c.round { 55.0 } else { theme::card_radius() }, 1.0);
-        widgets::source_badge(ui, img, widgets::target_id(&c.target));
         let x = rect.left() + 20.0;
         widgets::text_at(ui, pos2(x, img.bottom() + 16.0), &c.title, theme::bold(26.0), theme::text(), rect.width() - 40.0);
         widgets::linked_text(ui, pos2(x, img.bottom() + 52.0), &c.subtitle, &c.links, theme::regular(14.0), theme::text_dim(), rect.width() - 40.0, acts);
@@ -1965,6 +1970,7 @@ pub(super) enum SettingsTab {
     Downloads,
     Shortcuts,
     Performance,
+    Plugins,
     Advanced,
     About,
 }
@@ -1988,12 +1994,13 @@ mod tab_icons {
     pub const KEYBOARD: &str = "M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z";
     pub const GAUGE: &str = "M12 14l4-4M3.34 19a10 10 0 1 1 17.32 0";
     pub const WRENCH: &str = "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z";
-    pub const INFO: &str = "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M12 16v-4M12 8h.01";
+    pub const PUZZLE: &str = "M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1-.474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L10.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1 .474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z";
+    pub const INFO: &str ="M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M12 16v-4M12 8h.01";
 }
 
 impl SettingsTab {
     /// In the order they're listed.
-    pub(super) const ALL: [Self; 19] = [
+    pub(super) const ALL: [Self; 20] = [
         Self::Playback,
         Self::Sound,
         Self::Equalizer,
@@ -2011,6 +2018,7 @@ impl SettingsTab {
         Self::Downloads,
         Self::Shortcuts,
         Self::Performance,
+        Self::Plugins,
         Self::Advanced,
         Self::About,
     ];
@@ -2022,7 +2030,7 @@ impl SettingsTab {
             (tr!("settings-group-listening"), &[Playback, Sound, Equalizer, Lyrics, Videos, Content]),
             (tr!("settings-group-look"), &[Themes, Appearance, Mini, AppIcon]),
             (tr!("settings-group-accounts"), &[Account, Connections, Discord]),
-            (tr!("settings-group-app"), &[General, Performance, Downloads, Shortcuts, Advanced, About]),
+            (tr!("settings-group-app"), &[General, Performance, Downloads, Shortcuts, Plugins, Advanced, About]),
         ]
     }
 
@@ -2046,6 +2054,7 @@ impl SettingsTab {
             Self::Downloads => tr!("settings-downloads"),
             Self::Shortcuts => tr!("settings-keyboard-shortcuts"),
             Self::Performance => tr!("settings-performance"),
+            Self::Plugins => tr!("settings-plugins"),
             Self::Advanced => tr!("settings-advanced"),
             Self::About => tr!("settings-about"),
         }
@@ -2071,6 +2080,7 @@ impl SettingsTab {
             Self::Downloads => Glyph(icon::DOWNLOAD),
             Self::Shortcuts => Path(tab_icons::KEYBOARD),
             Self::Performance => Path(tab_icons::GAUGE),
+            Self::Plugins => Path(tab_icons::PUZZLE),
             Self::Advanced => Path(tab_icons::WRENCH),
             Self::About => Path(tab_icons::INFO),
         }
@@ -2446,7 +2456,8 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
             settings_shortcuts(ui);
         }
         SettingsTab::Performance => settings_performance(app, ui),
-        SettingsTab::Advanced => {
+        SettingsTab::Plugins => settings_plugins(app, ui),
+        SettingsTab::Advanced =>{
             settings_advanced(app, ui);
             settings_section(ui, tr!("settings-network"), None, None, |ui| network(app, ui));
             // Last, as most apps keep it.
@@ -3459,6 +3470,22 @@ fn settings_performance(app: &mut App, ui: &mut Ui) {
             });
         });
         divider(ui);
+        #[cfg(windows)]
+        {
+            // shortcut: Spanish only, give it `tr!` keys before a release.
+            let id = egui::Id::unique("memory-total");
+            let now = ui.input(|i| i.time);
+            let (at, mut bytes, mut count) = ui.data(|d| d.get_temp::<(f64, u64, usize)>(id)).unwrap_or((f64::MIN, 0, 0));
+            if now - at >= 2.0 {
+                (bytes, count) = crate::memtrim::total();
+                ui.data_mut(|d| d.insert_temp(id, (now, bytes, count)));
+            }
+            ui.ctx().request_repaint_after(std::time::Duration::from_secs(2));
+            setting_row(ui, "Memoria que usa Tide", Some("Todo junto, con sus ventanas web (Spotify incluido)."), |ui| {
+                ui.label(format!("{} MB · {count} procesos", bytes / 1_048_576));
+            });
+            divider(ui);
+        }
         setting_row(ui, tr!("tide-trim"), Some(tr!("tide-trim-desc")), |ui| {
             if toggle(ui, &mut app.trim_on, tr!("tide-trim")).changed() {
                 crate::memtrim::set(app.trim_on, app.trim_secs);
@@ -3855,6 +3882,26 @@ fn settings_window(app: &mut App, ui: &mut Ui) {
 }
 
 /// Settings › Advanced: how the window's drawn, which takes a restart.
+/// Settings › Plugins: optional extras, each for one music source, off until switched on.
+fn settings_plugins(app: &mut App, ui: &mut Ui) {
+    let dir = app.backend.data_dir().to_owned();
+    settings_section(ui, tr!("settings-plugins"), None, None, |ui| {
+        let ready = crate::plugins::SPOTIFY_ADBLOCK_READY;
+        let mut on = ready && crate::plugins::spotify_adblock(&dir);
+        let title = tr!("plugins-spotify-adblock");
+        let desc = tr!("plugins-spotify-adblock-desc");
+        setting_row(ui, title, Some(desc), |ui| {
+            let changed = ui.add_enabled_ui(ready, |ui| toggle(ui, &mut on, title).changed()).inner;
+            if changed && let Err(e) = crate::plugins::save_spotify_adblock(&dir, on) {
+                log::warn!("plugins: couldn't save the setting: {e}");
+            }
+            if !ready {
+                ui.label(egui::RichText::new(tr!("plugins-coming-soon")).font(theme::semibold(12.5)).color(theme::text_dim()));
+            }
+        });
+    });
+}
+
 fn settings_advanced(app: &mut App, ui: &mut Ui) {
     settings_section(ui, tr!("settings-advanced"), None, None, |ui| {
         if cfg!(target_os = "linux") {

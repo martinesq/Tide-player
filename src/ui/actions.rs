@@ -244,6 +244,17 @@ impl App {
                 self.clear_staged();
                 self.audio.send(crate::audio::AudioCmd::ClearNext);
             }
+            Action::NamePlaylist(what, name) => self.naming = Some((what, name)),
+            Action::SpotifyAdd(list, tracks) => {
+                let ids: Vec<String> = tracks.iter().filter_map(|t| super::spotify::bare_id(&t.id)).map(str::to_owned).collect();
+                if !ids.is_empty() {
+                    self.spotify.ask_change(super::spotify::Edit::Add(list, ids));
+                }
+            }
+            // Only Spotify's own list asks for it, and takes it there.
+            Action::MoveInList(..) => {}
+            Action::Like(t, like) if crate::spotify_player::is_id(&t.id) => super::spotify::like(self, &t, like),
+            Action::Dislike(t) if crate::spotify_player::is_id(&t.id) => self.toast(crate::tr!("clients-no-like-dislike")),
             Action::Like(t, false) => self.request_unlike(Unlike::Track(t)),
             Action::Like(t, true) => {
                 if !self.logged_in && !(crate::soundcloud::is_id(&t.id) && self.sc_account.is_some()) {
@@ -290,6 +301,7 @@ impl App {
                 self.rating(|id| id == video_id);
                 self.backend.request(Req::RemoveRating { video_id, was_disliked: true });
             }
+            Action::RemoveLike(track) if crate::spotify_player::is_id(&track.id) => super::spotify::like(self, &track, false),
             Action::RemoveLike(track) => self.request_unlike(Unlike::Rating(track)),
             Action::Share(target) => {
                 self.share_pending = Some(share_url(&target));
@@ -318,8 +330,9 @@ impl App {
                 self.backend.cancel_downloads(&key);
             }
             Action::KeepDownloaded(id, on) => self.keep_downloaded(&id, on),
+            Action::AddToMix(tracks) => self.dialog = Some(Dialog::PickPlaylist { tracks, query: String::new(), mix: true }),
             Action::AddToPlaylist(tracks) => {
-                if self.logged_in { self.dialog = Some(Dialog::PickPlaylist { tracks, query: String::new() }); }
+                if self.logged_in || all_spotify(&tracks) { self.dialog = Some(Dialog::PickPlaylist { tracks, query: String::new(), mix: false }); }
                 else { self.toast(crate::tr!("status-sign-in-edit")); }
             }
             Action::RemoveFromPlaylist(mut rows) => {
@@ -364,7 +377,7 @@ impl App {
                 }
             }
             Action::NewPlaylist(tracks) => {
-                if self.logged_in { self.dialog = Some(Dialog::NewPlaylist { title: String::new(), tracks }); }
+                if self.logged_in || all_spotify(&tracks) { self.dialog = Some(Dialog::NewPlaylist { title: String::new(), tracks }); }
                 else { self.toast(crate::tr!("status-sign-in-create")); }
             }
             Action::SortPlaylist(id, actions) => {
@@ -719,6 +732,13 @@ impl App {
 /// only for the account that uploaded it.
 pub(super) fn shareable(target: &Target) -> bool {
     !matches!(target, Target::Album(id) | Target::Artist(id) if crate::ytm::uploaded(id))
+        // Tide Mix's lists are on this computer only, and Liked Songs has no link to give.
+        && !matches!(target, Target::Playlist(id) if id.starts_with("mix:") || id == "sp:spotify:collection")
+}
+
+/// Songs that go to Spotify's playlists, none from elsewhere among them.
+pub(super) fn all_spotify(tracks: &[Track]) -> bool {
+    !tracks.is_empty() && tracks.iter().all(|t| crate::spotify_player::is_id(&t.id))
 }
 
 fn share_url(target: &Target) -> String {
@@ -732,8 +752,14 @@ fn share_url(target: &Target) -> String {
         return format!("https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/{path}");
     }
     match target {
-        Target::Song(t) => format!("https://music.youtube.com/watch?v={}", t.id),
-        Target::Playlist(id) => format!("https://music.youtube.com/playlist?list={}", crate::ytm::list_id(id)),
+        Target::Song(t) => match super::spotify::bare_id(&t.id) {
+            Some(id) => format!("https://open.spotify.com/track/{id}"),
+            None => format!("https://music.youtube.com/watch?v={}", t.id),
+        },
+        Target::Playlist(id) => match id.strip_prefix("sp:spotify:") {
+            Some(path) => format!("https://open.spotify.com/{}", path.replace(':', "/")),
+            None => format!("https://music.youtube.com/playlist?list={}", crate::ytm::list_id(id)),
+        },
         Target::Album(id) => format!("https://music.youtube.com/browse/{id}"),
         Target::Artist(id) => format!("https://music.youtube.com/channel/{id}"),
     }
@@ -830,6 +856,8 @@ mod share_tests {
     fn shares_youtube_music_urls() {
         let song = Track { id: "abc123".into(), title: String::new(), artists: vec![], ..Default::default() };
         assert_eq!(share_url(&Target::Song(song)), "https://music.youtube.com/watch?v=abc123");
+        assert_eq!(share_url(&Target::Playlist("sp:spotify:playlist:abc".into())), "https://open.spotify.com/playlist/abc");
+        assert!(!shareable(&Target::Playlist("mix:0".into())) && !shareable(&Target::Playlist("sp:spotify:collection".into())));
         assert_eq!(share_url(&Target::Playlist("PL123".into())), "https://music.youtube.com/playlist?list=PL123");
         // A podcast show is shared as its playlist.
         assert_eq!(share_url(&Target::Playlist("MPSPPL123".into())), "https://music.youtube.com/playlist?list=PL123");

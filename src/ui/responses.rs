@@ -45,6 +45,7 @@ impl App {
                     }
                 }
                 AudioEvent::Finished { generation } if generation == self.generation => {
+                    log::info!("audio: the song ran out, going on to the next");
                     self.left_at_end();
                     if self.repeats_one() {
                         self.play_current();
@@ -89,6 +90,9 @@ impl App {
             match ev {
                 MediaControlEvent::Play | MediaControlEvent::Pause if self.jam.guest() => self.toggle(),
                 MediaControlEvent::Play if self.resume_at.is_some() => self.toggle(),
+                MediaControlEvent::Play | MediaControlEvent::Pause | MediaControlEvent::Stop if self.current().is_some_and(|t| crate::spotify_player::is_id(&t.id)) => {
+                    super::spotify::set_playing(self, matches!(ev, MediaControlEvent::Play));
+                }
                 MediaControlEvent::Play => self.audio.send(AudioCmd::Resume),
                 MediaControlEvent::Pause | MediaControlEvent::Stop => self.audio.send(AudioCmd::Pause),
                 MediaControlEvent::Toggle => self.toggle(),

@@ -3,7 +3,7 @@
 
 # Tide
 
-**A native desktop client for YouTube Music and SoundCloud.**
+**A native desktop client for YouTube Music, SoundCloud and Spotify.**
 
 [![Latest release](https://img.shields.io/github/v/release/martinesq/Tide-player?display_name=tag&sort=semver&include_prereleases)](https://github.com/martinesq/Tide-player/releases)
 [![Platforms](https://img.shields.io/badge/platforms-Windows-informational)](https://github.com/martinesq/Tide-player/releases)
@@ -13,11 +13,12 @@
 <img src="screenshots/home.png" alt="Tide's Home" width="800">
 </div>
 
-Tide 5 is written in Rust: one process and one window, with no Electron. A WebView2 window is opened only to sign in and to play SoundCloud's protected tracks. Tide is unofficial and is not affiliated with or endorsed by YouTube, Google or SoundCloud.
+Tide 5 is written in Rust: one process and one window, with no Electron. WebView2 is used only to sign in and to play Spotify and SoundCloud's protected tracks. Tide is unofficial and is not affiliated with or endorsed by YouTube, Google, SoundCloud or Spotify.
 
 ## Features
 
-* YouTube Music, SoundCloud or both at once, with a queue for each
+* YouTube Music, SoundCloud and Spotify, each with its own queue, or all at once in Tide Mix
+* Spotify: your library, search, likes, playlists and synced lyrics
 * Best Mix queue sorting and beat-matched smart crossfade, analysed on your computer
 * Listening parties, Tide Connect (control from your phone)
 * Synced lyrics, SoundCloud comments as the song reaches them

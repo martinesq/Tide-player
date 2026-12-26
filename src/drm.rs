@@ -82,6 +82,8 @@ pub struct State {
     pub error: Option<String>,
     /// The process has ended.
     pub gone: bool,
+    /// What the Spotify player last said about its page.
+    pub page: Value,
 }
 
 impl State {
@@ -91,11 +93,20 @@ impl State {
             self.boot = Some(v["widevine"] == true);
         }
         self.ready |= v["ready"] == true;
+        if v["page"].is_object() {
+            self.page = v["page"].clone();
+        }
         if let Some(t) = v["time"].as_f64() {
             self.time = t;
         }
         if let Some(e) = v["error"].as_str() {
             self.error = Some(e.to_owned());
+        }
+        if let Some(url) = v["blocked"].as_str() {
+            log::info!("spotify blocked: {url}");
+        }
+        if let Some(step) = v["trace"].as_str() {
+            log::info!("spotify audio: {step}");
         }
     }
 }
@@ -110,9 +121,14 @@ pub struct Player {
 
 impl Player {
     pub fn spawn(profile_dir: &Path) -> anyhow::Result<Self> {
+        Self::spawn_as(FLAG, profile_dir)
+    }
+
+    /// A player of another kind, with the same protocol (see `crate::spotify_player`).
+    pub fn spawn_as(flag: &str, profile_dir: &Path) -> anyhow::Result<Self> {
         let mut cmd = Command::new(std::env::current_exe()?);
         crate::proxy::pass_to(&mut cmd);
-        let mut child = cmd.arg(FLAG).arg(profile_dir).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
+        let mut child = cmd.arg(flag).arg(profile_dir).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
         let (stdin, stdout) = (child.stdin.take(), child.stdout.take());
         let (Some(stdin), Some(stdout)) = (stdin, stdout) else { anyhow::bail!("no pipes to the player") };
         let state = Arc::new(Mutex::new(State::default()));

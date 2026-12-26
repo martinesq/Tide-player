@@ -410,6 +410,10 @@ pub(super) fn rated_track(track: &Track) -> Track {
 }
 
 pub(super) fn row(ui: &Ui, track: &Track, liked: bool, hovered: bool) -> (Option<SongRating>, bool, bool) {
+    // Spotify's heart doesn't hang on the YouTube rating settings: a song is liked from its row.
+    if crate::spotify_player::is_id(&track.id) {
+        return (Some(if liked { SongRating::Like } else { SongRating::Indifferent }), true, false);
+    }
     let (rating, icons, dim, added) = ui.data_mut(|d| {
         let rows = d.get_temp_mut_or_default::<Rows>(rows_id());
         if !rows.enabled || track.id.is_empty() {

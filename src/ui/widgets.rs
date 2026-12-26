@@ -453,6 +453,12 @@ pub fn loader(ui: &mut Ui) {
     ui.ctx().request_repaint_after(std::time::Duration::from_millis(33));
 }
 
+/// A small arrow showing that something opens under it (up once it has).
+pub fn chevron(p: &egui::Painter, c: Pos2, open: bool) {
+    let dy = if open { -2.5 } else { 2.5 };
+    p.add(egui::Shape::line(vec![c + vec2(-4.0, -dy), c + vec2(0.0, dy), c + vec2(4.0, -dy)], egui::Stroke::new(1.6, theme::text_dim())));
+}
+
 /// The theme's ring on what has keyboard focus.
 pub fn focus_ring(ui: &Ui, resp: &Response, rect: Rect, radius: f32) {
     let Some(f) = crate::preset::active().app.controls.focus.as_ref() else { return };
@@ -847,42 +853,6 @@ pub fn paint_disc(ui: &Ui, center: Pos2, r: f32, thumbs: &[Thumb], angle: f32, t
 
 /// Album/playlist/artist/song card with hover zoom, scrim and a play button. `pin`: see
 /// `card_menu_contents`.
-/// With both sources showing, whose this is: a little mark in the cover's bottom left.
-pub fn source_badge(ui: &Ui, img: Rect, id: &str) {
-    if crate::soundcloud::mode() != crate::soundcloud::Mode::Both {
-        return;
-    }
-    let r = (img.width() * 0.11).clamp(6.0, 11.0);
-    badge_at(ui, img.left_bottom() + vec2(r + 2.0, -r - 2.0), r, crate::soundcloud::is_id(id));
-}
-
-/// SoundCloud's cloud on orange, or YouTube Music's play ring on red.
-pub fn badge_at(ui: &Ui, c: Pos2, r: f32, soundcloud: bool) {
-    let p = ui.painter();
-    if soundcloud {
-        p.circle_filled(c, r, Color32::from_rgb(255, 85, 0));
-        let u = r / 8.0;
-        p.circle_filled(c + vec2(-3.0, 1.0) * u, 2.0 * u, Color32::WHITE);
-        p.circle_filled(c + vec2(0.0, -1.0) * u, 3.0 * u, Color32::WHITE);
-        p.circle_filled(c + vec2(3.0, 0.8) * u, 2.2 * u, Color32::WHITE);
-        p.rect_filled(Rect::from_min_max(c + vec2(-3.0, 0.5) * u, c + vec2(3.0, 3.0) * u), 0.0, Color32::WHITE);
-    } else {
-        p.circle_filled(c, r, Color32::from_rgb(255, 0, 0));
-        p.circle_stroke(c, r * 0.6, egui::Stroke::new(r / 8.0, Color32::WHITE));
-        let u = r / 8.0;
-        let tri = vec![c + vec2(-1.5, -2.4) * u, c + vec2(2.8, 0.0) * u, c + vec2(-1.5, 2.4) * u];
-        p.add(egui::Shape::convex_polygon(tri, Color32::WHITE, egui::Stroke::NONE));
-    }
-}
-
-/// The id a card's badge goes by.
-pub fn target_id(t: &Target) -> &str {
-    match t {
-        Target::Song(t) => &t.id,
-        Target::Album(id) | Target::Playlist(id) | Target::Artist(id) => id,
-    }
-}
-
 pub fn card(ui: &mut Ui, c: &Card, width: f32, liked: bool, pin: Option<bool>, acts: &mut Vec<Action>) {
     let height = width + 58.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click());
@@ -909,7 +879,6 @@ pub fn card(ui: &mut Ui, c: &Card, width: f32, liked: bool, pin: Option<bool>, a
         ui.painter().rect_stroke(rect, radius, egui::Stroke::new(1.0, theme::glass(look.card_stroke)), egui::StrokeKind::Inside);
     }
     paint_cover(ui, img, &c.thumbs, radius, 1.0 + cl.image_zoom * h * theme::hover_k());
-    source_badge(ui, img, target_id(&c.target));
     if h > 0.0 && !c.round {
         ui.painter().rect_filled(img, radius, theme::shade(cl.image_dim * h));
     }
@@ -963,13 +932,17 @@ pub fn card(ui: &mut Ui, c: &Card, width: f32, liked: bool, pin: Option<bool>, a
     }
     linked_text(ui, pos2(rect.left() + mark_w, sub_y), &c.subtitle, &c.links, theme::regular(13.0), theme::with_alpha(theme::text_dim(), cl.subtitle_alpha), width - 36.0 - mark_w, acts);
     // On the subtitle line, whose width leaves room for it, so a two-line title never sits under it.
-    let more_rect = Rect::from_center_size(pos2(rect.right() - 16.0, sub_y + 8.0), Vec2::splat(30.0));
-    let more = more_button(ui, more_rect, resp.id.with("more"), crate::tr!("ui-options"));
-    let behavior = if matches!(c.target, Target::Song(_)) { egui::PopupCloseBehavior::CloseOnClickOutside } else { egui::PopupCloseBehavior::CloseOnClick };
-    menu_popup(&more).close_behavior(behavior).show(|ui| card_menu_contents(ui, c, liked, pin, acts));
-    // Right-click anywhere on the card opens the same menu, even on the play button,
-    // a linked name or ⋮, which take the click themselves.
-    right_click_menu(&resp).close_behavior(behavior).show(|ui| card_menu_contents(ui, c, liked, pin, acts));
+    let mut more_clicked = false;
+    if !matches!(&c.target, Target::Playlist(id) if id.starts_with("sp:") && !super::spotify::has_menu(id)) {
+        let more_rect = Rect::from_center_size(pos2(rect.right() - 16.0, sub_y + 8.0), Vec2::splat(30.0));
+        let more = more_button(ui, more_rect, resp.id.with("more"), crate::tr!("ui-options"));
+        let behavior = if matches!(c.target, Target::Song(_)) { egui::PopupCloseBehavior::CloseOnClickOutside } else { egui::PopupCloseBehavior::CloseOnClick };
+        menu_popup(&more).close_behavior(behavior).show(|ui| card_menu_contents(ui, c, liked, pin, acts));
+        // Right-click anywhere on the card opens the same menu, even on the play button,
+        // a linked name or ⋮, which take the click themselves.
+        right_click_menu(&resp).close_behavior(behavior).show(|ui| card_menu_contents(ui, c, liked, pin, acts));
+        more_clicked = more.clicked();
+    }
 
     if play_hit {
         match &c.target {
@@ -977,7 +950,7 @@ pub fn card(ui: &mut Ui, c: &Card, width: f32, liked: bool, pin: Option<bool>, a
             Target::Song(t) => acts.push(Action::Open(Target::Song(t.clone()))),
             t => acts.push(Action::PlayCollection(t.clone(), false)),
         }
-    } else if resp.clicked() && !more.clicked() {
+    } else if resp.clicked() && !more_clicked {
         acts.push(Action::Open(c.target.clone()));
     }
 }
@@ -1052,7 +1025,9 @@ pub fn card_menu_contents(ui: &mut Ui, c: &Card, liked: bool, pin: Option<bool>,
             if menu_action(ui, None, crate::tr!("settings-open")) {
                 acts.push(Action::Open(t.clone()));
             }
-            if matches!(t, Target::Album(_) | Target::Playlist(_)) && menu_action(ui, Some(icon::DOWNLOAD), crate::tr!("settings-download")) {
+            // Spotify's can't be saved, and Tide Mix's mix all three.
+            let kept = !matches!(t, Target::Playlist(id) if id.starts_with("sp:") || id.starts_with("mix:"));
+            if kept && matches!(t, Target::Album(_) | Target::Playlist(_)) && menu_action(ui, Some(icon::DOWNLOAD), crate::tr!("settings-download")) {
                 acts.push(Action::DownloadMany(Some(t.clone()), c.title.clone(), None));
             }
             // Its songs aren't known here: shown when they went in its own folder.
@@ -1250,14 +1225,29 @@ pub fn song_menu(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, remov
 
 /// The song menu's items, for menus that add their own (now playing's options).
 pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, remove: Option<usize>, acts: &mut Vec<Action>) {
+    let spotify = crate::spotify_player::is_id(&t.id);
     if menu_row(ui, Some(icon::HEART), if liked { crate::tr!("ui-unlike") } else { crate::tr!("ui-like-song") }, true, liked.then_some(t)) {
         acts.push(Action::Like(t.clone(), !liked));
     }
-    if menu_action(ui, Some(icon::THUMBS_DOWN), crate::tr!("ui-dislike-song")) {
+    // Spotify has no dislike, and its audio can't be saved.
+    if !spotify && menu_action(ui, Some(icon::THUMBS_DOWN), crate::tr!("ui-dislike-song")) {
         acts.push(Action::Dislike(t.clone()));
     }
     if menu_action(ui, Some(icon::LIST_PLUS), crate::tr!("ui-add-playlist")) {
         acts.push(Action::AddToPlaylist(vec![t.clone()]));
+    }
+    if menu_action(ui, Some(icon::LIST_PLUS), crate::tr!("clients-add-to-mix")) {
+        acts.push(Action::AddToMix(vec![t.clone()]));
+    }
+    if let Some(i) = remove
+        && ui.data(|d| d.get_temp::<bool>(super::spotify::movable_id())) == Some(true)
+    {
+        if menu_action(ui, None, crate::tr!("clients-move-up")) {
+            acts.push(Action::MoveInList(i, true));
+        }
+        if menu_action(ui, None, crate::tr!("clients-move-down")) {
+            acts.push(Action::MoveInList(i, false));
+        }
     }
     if let Some(i) = remove
         && menu_action(ui, Some(icon::LIST_MINUS), crate::tr!("ui-remove-playlist"))
@@ -1272,6 +1262,7 @@ pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, re
         acts.push(Action::TogglePin(t.clone()));
     }
     match crate::downloads::file_for(t) {
+        _ if spotify => {}
         Some(path) => {
             if menu_action(ui, Some(icon::FOLDER_OPEN), crate::tr!("widget-show-in-folder")) {
                 crate::downloads::show_file(&path);
@@ -1292,7 +1283,9 @@ pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, re
 /// copy link, and download or show it in its folder.
 pub fn song_action_icons(ui: &mut Ui, t: &Track, liked: bool, acts: &mut Vec<Action>) {
     let gap = 2.0;
-    let w = ((ui.available_width() - 4.0 * gap) / 5.0).floor();
+    let spotify = crate::spotify_player::is_id(&t.id);
+    let cells: f32 = if spotify { 3.0 } else { 5.0 };
+    let w = ((ui.available_width() - (cells - 1.0) * gap) / cells).floor();
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = gap;
         let cell = |ui: &mut Ui, label: &str| {
@@ -1331,7 +1324,7 @@ pub fn song_action_icons(ui: &mut Ui, t: &Track, liked: bool, acts: &mut Vec<Act
             }
             resp.clicked()
         };
-        if icon(ui, icon::THUMBS_DOWN, crate::tr!("ui-dislike-song")) {
+        if !spotify && icon(ui, icon::THUMBS_DOWN, crate::tr!("ui-dislike-song")) {
             acts.push(Action::Dislike(t.clone()));
         }
         if icon(ui, icon::LIST_PLUS, crate::tr!("ui-add-playlist")) {
@@ -1341,6 +1334,7 @@ pub fn song_action_icons(ui: &mut Ui, t: &Track, liked: bool, acts: &mut Vec<Act
             acts.push(Action::Share(Target::Song(t.clone())));
         }
         match crate::downloads::file_for(t) {
+            _ if spotify => {}
             Some(path) => {
                 if icon(ui, icon::FOLDER_OPEN, crate::tr!("widget-show-in-folder")) {
                     crate::downloads::show_file(&path);
@@ -1370,7 +1364,8 @@ pub fn song_actions_rest(ui: &mut Ui, t: &Track, album: Option<&str>, acts: &mut
     if menu_action(ui, Some(icon::LIST_MUSIC), crate::tr!("ui-add-queue")) {
         acts.push(Action::Enqueue(t.clone()));
     }
-    if menu_action(ui, Some(icon::RADIO), crate::tr!("player-start-radio")) {
+    // The radio is YouTube Music's, which doesn't know Spotify's songs.
+    if !crate::spotify_player::is_id(&t.id) && menu_action(ui, Some(icon::RADIO), crate::tr!("player-start-radio")) {
         acts.push(Action::Radio(t.clone()));
     }
     let album = go_to_album(t, album);

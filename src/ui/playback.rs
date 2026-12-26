@@ -219,6 +219,10 @@ impl App {
     fn ask_radio(&mut self, seed: Track, mix: Option<String>) {
         self.radio_asks += 1;
         self.radio_pending = Some(self.radio_asks);
+        // Spotify's songs, and everything in the Mix, get their radio from more than one place.
+        if crate::soundcloud::mode() == crate::soundcloud::Mode::All || crate::spotify_player::is_id(&seed.id) {
+            return super::tidemix::radio(self, seed, self.radio_asks);
+        }
         self.backend.request(Req::Radio { song_of: self.song_of(&seed), seed: seed.id, smart: false, mix, ask: self.radio_asks });
     }
 
@@ -242,7 +246,7 @@ impl App {
         if !self.smart_shuffle || !self.queue.shuffled() || self.jam.guest() {
             return;
         }
-        let Some(t) = self.current().cloned() else { return };
+        let Some(t) = self.current().filter(|t| !crate::spotify_player::is_id(&t.id)).cloned() else { return };
         self.smart_seed = Some(t.id.clone());
         self.backend.request(Req::Radio { song_of: self.song_of(&t), seed: t.id, smart: true, mix: None, ask: 0 });
     }
@@ -343,6 +347,7 @@ impl App {
         self.generation = self.alloc_generation();
         self.audio.status.wanted_gen.store(self.generation, Ordering::Relaxed);
         self.audio.send(AudioCmd::Stop);
+        self.backend.release_protected();
         (self.radio_pending, self.smart_seed) = (None, None);
         let (queue, source) = self.aside.remove(&to).map_or((None, None), |(q, s)| (Some(q), s));
         let old = (self.queue.swap(queue), std::mem::replace(&mut self.queue_source, source));
@@ -611,6 +616,16 @@ impl App {
         self.audio.send(AudioCmd::Warm);
         self.buffering = true;
         self.seek_drag = None;
+        // Spotify's song: its own player sounds it, the rest is Tide's as with any other.
+        if crate::spotify_player::is_id(&track.id) {
+            self.playing_as = None;
+            self.show_in_media(&track);
+            self.request_art();
+            self.refresh_lyrics(track.clone());
+            super::spotify::begin(self, &track, at);
+            self.top_up();
+            return;
+        }
         // A carried song version goes with its music video, which plays if the song won't.
         // A kept row uses the current preference even when its play starts partway in.
         let song_of = if carried.is_none() && (at.is_zero() || swap || kept) { self.song_of(&track) } else { None };
@@ -678,7 +693,7 @@ impl App {
     /// coming in goes first.
     pub(super) fn top_up(&mut self) {
         if self.autoplay && self.radio_pending.is_none() && !self.jam.guest() && self.queue.fill.is_none() && self.queue.at_end() && self.queue.repeat != Repeat::All
-            && let Some(t) = self.current().cloned()
+            && let Some(t) = self.current().filter(|t| !t.id.starts_with("sp:now:")).cloned()
         {
             self.ask_radio(t, None);
         }
@@ -722,7 +737,7 @@ impl App {
         self.audio.set_gapless(self.gapless);
     }
 
-    fn alloc_generation(&mut self) -> u64 {
+    pub(super) fn alloc_generation(&mut self) -> u64 {
         self.gen_counter += 1;
         self.gen_counter
     }
@@ -751,7 +766,7 @@ impl App {
             return;
         }
         let repeat_one = self.repeats_one();
-        let Some(track) = self.gapless_next(repeat_one).cloned() else { return };
+        let Some(track) = self.gapless_next(repeat_one).filter(|t| !crate::spotify_player::is_id(&t.id)).cloned() else { return };
         let song_of = self.song_of(&track);
         let generation = self.alloc_generation();
         let fallback_duration_ms = track.duration.map_or(0, |d| d as u64 * 1000);
@@ -987,14 +1002,16 @@ impl App {
 
     /// Fetch whatever plays after the current track so skipping is instant.
     pub(super) fn prefetch_next(&self) {
-        if let Some(t) = self.queue.upcoming()
+        if let Some(t) = self.queue.upcoming().filter(|t| !crate::spotify_player::is_id(&t.id))
             && self.staged.as_ref().is_none_or(|s| s.track.id != t.id)
         {
             self.backend.request(Req::Prefetch { video_id: t.id.clone(), song_of: self.song_of(t) });
         }
     }
 
+    #[track_caller]
     pub(super) fn next(&mut self) {
+        log::info!("next: going on to the next song, from {}", std::panic::Location::caller());
         if self.jam.guest() {
             return jam::request(self, crate::jam::Cmd::Skip);
         }
@@ -1053,6 +1070,8 @@ impl App {
             // Restored but not loaded yet (nothing for the player to seek): move the start point instead.
             self.resume_at = Some(at);
             self.audio.status.position_ms.store(at.as_millis() as u64, Ordering::Relaxed);
+        } else if self.current().is_some_and(|t| crate::spotify_player::is_id(&t.id)) {
+            super::spotify::seek(self, at);
         } else {
             self.audio.send(AudioCmd::Seek(at));
         }
@@ -1074,6 +1093,9 @@ impl App {
             return;
         }
         let playing = self.playing();
+        if self.current().is_some_and(|t| crate::spotify_player::is_id(&t.id)) {
+            return super::spotify::set_playing(self, !playing);
+        }
         // The media controls catch up in `logic` once the player has switched.
         self.audio.send(if playing { AudioCmd::Pause } else { AudioCmd::Resume });
     }

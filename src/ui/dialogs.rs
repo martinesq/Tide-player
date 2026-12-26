@@ -146,6 +146,7 @@ impl App {
         let accent = self.accent_color();
         let mut done = false;
         let heading = match &dialog {
+            Dialog::PickPlaylist { mix: true, .. } => crate::tr!("clients-add-to-mix"),
             Dialog::PickPlaylist { .. } => crate::tr!("ui-add-playlist"),
             Dialog::NewPlaylist { .. } => crate::tr!("ui-new-playlist"),
             Dialog::EditPlaylist { .. } => crate::tr!("dialog-edit-playlist"),
@@ -186,19 +187,33 @@ impl App {
                 ui.label(egui::RichText::new(heading).font(theme::bold(22.0)).color(theme::text()));
                 ui.add_space(18.0);
                 match &mut dialog {
-                    Dialog::PickPlaylist { tracks, query } => {
+                    Dialog::PickPlaylist { tracks, query, mix } => {
                         if dialog_row(ui, None, Some(theme::icon::LIST_PLUS), crate::tr!("ui-new-playlist")) {
-                            self.actions.push(Action::NewPlaylist(tracks.clone()));
+                            self.actions.push(match *mix {
+                                true => Action::NamePlaylist(super::tidemix::Naming::NewMix(tracks.clone()), String::new()),
+                                false => Action::NewPlaylist(tracks.clone()),
+                            });
                             done = true;
                         }
                         ui.add_space(6.0);
                         pages::divider(ui);
                         ui.add_space(6.0);
-                        // SoundCloud songs go in SoundCloud playlists, the others in YouTube Music's.
+                        // Spotify's and SoundCloud's songs go in their own playlists, the others
+                        // in YouTube Music's.
+                        let spotify = !*mix && super::actions::all_spotify(tracks);
+                        if spotify {
+                            super::spotify::account_for_mix(self, ui.ctx());
+                        }
                         let theirs = tracks.iter().any(|t| crate::soundcloud::is_id(&t.id));
-                        let cards = match theirs {
-                            true => self.sc_playlists().to_vec(),
-                            false => self.library.as_ref().map(|l| l.playlists.clone()).unwrap_or_default(),
+                        let (cards, prefix) = if *mix {
+                            let cards = crate::tidelib::mixes().into_iter().enumerate().map(|(i, m)| super::tidemix::card(i, &m));
+                            (cards.collect(), "mix:")
+                        } else if spotify {
+                            (self.spotify.own(), super::spotify::OWN_CARD)
+                        } else if theirs {
+                            (self.sc_playlists().to_vec(), "sc:playlist:")
+                        } else {
+                            (self.library.as_ref().map(|l| l.playlists.clone()).unwrap_or_default(), "PL")
                         };
                         let order = super::collections::pinned_first(&self.pinned, &cards, 0..cards.len());
                         let changed = search_field(ui, query);
@@ -211,12 +226,21 @@ impl App {
                         list.show(ui, |ui| {
                             for card in order.into_iter().map(|i| &cards[i]) {
                                 if let Target::Playlist(id) = &card.target {
-                                    if !id.starts_with(if theirs { "sc:playlist:" } else { "PL" }) || !(query.trim().is_empty() || super::find::has_words(&card.title, query)) { continue; }
+                                    if !id.starts_with(prefix) || !(query.trim().is_empty() || super::find::has_words(&card.title, query)) { continue; }
                                     shown += 1;
                                     // Keyed by playlist, so a row the list shifts under a press
                                     // isn't clicked in its place.
                                     if ui.push_id(id, |ui| dialog_row(ui, Some(&card.thumbs), None, &card.title)).inner {
-                                        self.add_to_playlist(id.clone(), tracks, Duplicates::Ask);
+                                        if *mix {
+                                            if let Ok(at) = id[prefix.len()..].parse() {
+                                                crate::tidelib::add_to_mix(at, tracks);
+                                                self.toast(crate::tr!("clients-added"));
+                                            }
+                                        } else if spotify {
+                                            self.actions.push(Action::SpotifyAdd(id[prefix.len()..].to_owned(), tracks.clone()));
+                                        } else {
+                                            self.add_to_playlist(id.clone(), tracks, Duplicates::Ask);
+                                        }
                                         done = true;
                                     }
                                 }
@@ -236,7 +260,12 @@ impl App {
                         let enter = name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                         let (ok, _, cancel) = dialog_buttons(ui, crate::tr!("ui-create"), None, !title.trim().is_empty(), accent);
                         if (ok || enter) && !title.trim().is_empty() {
-                            self.backend.request(Req::CreatePlaylist { title: title.trim().to_owned(), video_ids: tracks.iter().map(|t| t.id.clone()).collect() });
+                            if super::actions::all_spotify(tracks) {
+                                let ids = tracks.iter().filter_map(|t| super::spotify::bare_id(&t.id)).map(str::to_owned).collect();
+                                self.spotify.ask_change(super::spotify::Edit::Create(title.trim().to_owned(), ids));
+                            } else {
+                                self.backend.request(Req::CreatePlaylist { title: title.trim().to_owned(), video_ids: tracks.iter().map(|t| t.id.clone()).collect() });
+                            }
                             done = true;
                         }
                         done |= cancel;
