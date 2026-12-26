@@ -53,7 +53,10 @@ impl Prefs {
             if order.iter().any(|(q, _)| q == p) {
                 continue;
             }
-            let at = if *p == Provider::OriginalRetimed {
+            let at = if *p == Provider::SpotifySynced {
+                // Only its own songs have it, and there it's the exact version.
+                0
+            } else if *p == Provider::OriginalRetimed {
                 order.iter().position(|(q, _)| q.sync() == SyncKind::Unsynced).unwrap_or(order.len())
             } else {
                 Provider::ALL[..di]
@@ -269,7 +272,7 @@ mod tests {
         };
         let p = Prefs::load(&get);
         assert_eq!(p.order.len(), Provider::ALL.len());
-        assert_eq!(p.order[0], (Provider::LrclibSynced, true));
+        assert_eq!(p.order[..2], [(Provider::SpotifySynced, true), (Provider::LrclibSynced, true)]);
         assert!(p.order.contains(&(Provider::BLyricsRich, false)));
         assert_eq!(p.pins, HashMap::from([("a".to_owned(), Provider::MusixmatchSaved), ("b".to_owned(), Provider::LrclibSynced)]));
     }

@@ -170,7 +170,8 @@ const SCRIPT: &str = r#"
     const at = secs('[data-testid="playback-position"]');
     if (at !== second) { second = at; stamp = Date.now(); }
     const like = q('[data-testid="now-playing-widget"] button[aria-checked]');
-    main = [...media].find(m => !m.paused && !m.loop) || main;
+    // Muted by the page itself, not hushed by Tide: the song's canvas, a clip of a few seconds.
+    main = [...media].find(m => !m.paused && !m.loop && (!m.muted || hushed.has(m))) || main;
     window.ipc.postMessage(JSON.stringify({ boot: true, widevine: true, page: {
       signedIn: !q('[data-testid="login-button"]'),
       at: location.pathname,

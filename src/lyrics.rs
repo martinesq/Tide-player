@@ -37,6 +37,8 @@ pub fn set_netease_enabled(enabled: bool) {
 /// YouTube sources).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Provider {
+    /// Spotify's own, for its songs alone: asked by the song's id, so always the right version.
+    SpotifySynced,
     BLyricsRich,
     UnisonRich,
     BinimumRich,
@@ -50,6 +52,7 @@ pub enum Provider {
     LegatoSynced,
     NeteaseSynced,
     OriginalRetimed,
+    SpotifyPlain,
     UnisonPlain,
     LrclibPlain,
     NeteasePlain,
@@ -70,7 +73,8 @@ pub enum SyncKind {
 }
 
 impl Provider {
-    pub const ALL: [Provider; 17] = [
+    pub const ALL: [Provider; 19] = [
+        Provider::SpotifySynced,
         Provider::BLyricsRich,
         Provider::UnisonRich,
         Provider::BinimumRich,
@@ -84,6 +88,7 @@ impl Provider {
         Provider::LegatoSynced,
         Provider::NeteaseSynced,
         Provider::OriginalRetimed,
+        Provider::SpotifyPlain,
         Provider::UnisonPlain,
         Provider::LrclibPlain,
         Provider::NeteasePlain,
@@ -93,6 +98,8 @@ impl Provider {
     /// The extension's key for it (also how the order is stored).
     pub fn key(self) -> &'static str {
         match self {
+            Provider::SpotifySynced => "spotify-synced",
+            Provider::SpotifyPlain => "spotify-plain",
             Provider::BLyricsRich => "bLyrics-richsynced",
             Provider::UnisonRich => "unison-richsynced",
             Provider::BinimumRich => "binimum-richsynced",
@@ -131,6 +138,7 @@ impl Provider {
 
     pub fn name(self) -> &'static str {
         match self {
+            Provider::SpotifySynced | Provider::SpotifyPlain => "Spotify",
             Provider::BLyricsRich | Provider::BLyricsSynced => "Better Lyrics",
             Provider::UnisonRich | Provider::UnisonWord | Provider::UnisonSynced | Provider::UnisonPlain => "Unison",
             Provider::BinimumRich | Provider::BinimumSynced => "BiniLyrics",
@@ -159,7 +167,8 @@ impl Provider {
         match self {
             Provider::BLyricsRich | Provider::UnisonRich | Provider::BinimumRich => SyncKind::Syllable,
             Provider::UnisonWord | Provider::PortatoRich | Provider::NeteaseWord => SyncKind::Word,
-            Provider::BLyricsSynced
+            Provider::SpotifySynced
+            | Provider::BLyricsSynced
             | Provider::UnisonSynced
             | Provider::BinimumSynced
             | Provider::LrclibSynced
@@ -167,7 +176,7 @@ impl Provider {
             | Provider::NeteaseSynced
             | Provider::OriginalRetimed
             | Provider::MusixmatchSaved => SyncKind::Line,
-            Provider::UnisonPlain | Provider::LrclibPlain | Provider::NeteasePlain | Provider::YoutubePlain => SyncKind::Unsynced,
+            Provider::SpotifyPlain | Provider::UnisonPlain | Provider::LrclibPlain | Provider::NeteasePlain | Provider::YoutubePlain => SyncKind::Unsynced,
         }
     }
 }
@@ -406,9 +415,14 @@ impl Client {
     }
 
     /// Every source's lyrics for a song: the Better Lyrics stream, Unison and `youtube`
-    /// (YouTube Music's own, from `ytm::lyrics`) together, then LRCLib directly if the
-    /// stream brought nothing from it.
-    pub async fn fetch(&self, q: &Query<'_>, youtube: impl Future<Output = anyhow::Result<Option<String>>>) -> anyhow::Result<LyricsSet> {
+    /// (YouTube Music's own, from `ytm::lyrics`) together, with `spotify`'s for one of its
+    /// songs, then LRCLib directly if the stream brought nothing from it.
+    pub async fn fetch(
+        &self,
+        q: &Query<'_>,
+        youtube: impl Future<Output = anyhow::Result<Option<String>>>,
+        spotify: impl Future<Output = anyhow::Result<Option<Value>>>,
+    ) -> anyhow::Result<LyricsSet> {
         let netease_on = NETEASE_ENABLED.load(Ordering::Relaxed);
         if let Some((_, _, l)) = self.recent.lock().unwrap().iter().find(|(id, on, _)| id == q.video_id && *on == netease_on) {
             return Ok(l.clone());
@@ -416,8 +430,12 @@ impl Client {
         let netease = async {
             if netease_on { self.fetch_netease(q).await } else { Ok(vec![]) }
         };
-        let (stream, unison, youtube, netease) = tokio::join!(self.fetch_stream(q), self.fetch_unison(q), youtube, netease);
+        let (stream, unison, youtube, netease, spotify) = tokio::join!(self.fetch_stream(q), self.fetch_unison(q), youtube, netease, spotify);
         let mut sources = Vec::new();
+        match spotify {
+            Ok(v) => sources.extend(v.and_then(|v| from_spotify(&v, q.duration.unwrap_or(0) as i32 * 1000))),
+            Err(e) => log::info!("spotify lyrics: {e:#}"),
+        }
         match stream {
             Ok(s) => sources.extend(s),
             Err(e) => log::warn!("better lyrics failed: {e:#}"),
@@ -939,6 +957,21 @@ fn netease_lyrics(value: &Value, song_ms: i32) -> Vec<Lyrics> {
         out.extend(Lyrics::new(Provider::NeteasePlain, plain, None, writers).filter(usable));
     }
     out
+}
+
+/// Spotify's answer: a line each, timed unless `syncType` says `UNSYNCED`. "♪" is a break.
+fn from_spotify(answer: &Value, dur_ms: i32) -> Option<Lyrics> {
+    let lyrics = &answer["lyrics"];
+    let lines = lyrics["lines"].as_array()?;
+    let words = |l: &Value| l["words"].as_str().unwrap_or_default().trim().trim_matches('♪').trim().to_owned();
+    let language = lyrics["language"].as_str().filter(|l| !l.is_empty()).map(str::to_owned);
+    if !lyrics["syncType"].as_str().is_some_and(|t| t.ends_with("_SYNCED")) {
+        let text = lines.iter().map(words).collect::<Vec<_>>().join("\n");
+        return Lyrics::new(Provider::SpotifyPlain, parse_plain(&text), language, vec![]);
+    }
+    let at = |l: &Value| l["startTimeMs"].as_str().and_then(|t| t.parse::<u32>().ok()).or_else(|| l["startTimeMs"].as_u64().map(|t| t as u32));
+    let lrc = lines.iter().filter_map(|l| at(l).map(|ms| format!("[{:02}:{:02}.{:03}]{}", ms / 60_000, ms / 1000 % 60, ms % 1000, words(l)))).collect::<Vec<_>>().join("\n");
+    Lyrics::new(Provider::SpotifySynced, parse_lrc(&lrc, dur_ms), language, vec![])
 }
 
 /// The best of LRCLib's search hits for a song `dur_ms` long.
@@ -2131,6 +2164,19 @@ mod tests {
     fn timed(lines: &[(i32, i32, &str, bool)], sync: Sync) -> Lyrics {
         let lines = lines.iter().map(|&(start, dur, text, instrumental)| Line { start, dur, text: text.into(), instrumental, ..Default::default() }).collect();
         Lyrics { lines, sync, provider: Provider::LrclibSynced, language: None, songwriters: vec![], unison: None }
+    }
+
+    #[test]
+    fn spotify_answers_become_lyrics() {
+        let line = |at: &str, words: &str| serde_json::json!({ "startTimeMs": at, "words": words, "syllables": [], "endTimeMs": "0" });
+        let v = serde_json::json!({ "lyrics": { "syncType": "LINE_SYNCED", "language": "en", "lines": [line("960", "One"), line("61230", "♪"), line("70000", "Two")] } });
+        let l = from_spotify(&v, 90_000).unwrap();
+        assert_eq!((l.provider, l.sync), (Provider::SpotifySynced, Sync::Line));
+        assert_eq!(l.lines.iter().map(|l| (l.start, l.dur, l.text.as_str())).collect::<Vec<_>>(), [(960, 60_270, "One"), (61_230, 8_770, ""), (70_000, 20_000, "Two")]);
+        let v = serde_json::json!({ "lyrics": { "syncType": "UNSYNCED", "lines": [line("0", "One"), line("0", "Two")] } });
+        let l = from_spotify(&v, 90_000).unwrap();
+        assert_eq!((l.provider, l.sync, l.lines.len()), (Provider::SpotifyPlain, Sync::None, 2));
+        assert!(from_spotify(&serde_json::json!({}), 90_000).is_none());
     }
 
     #[test]

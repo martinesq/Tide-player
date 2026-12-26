@@ -2199,7 +2199,13 @@ impl Backend {
             bare_song: &bare_song,
             main_artist: &main_artist,
         };
-        let mut set = self.lyrics.fetch(&query, ytm::lyrics(&self.api, &t.id)).await.unwrap_or_else(|e| {
+        let spotify = async {
+            match t.id.strip_prefix("sp:").filter(|id| id.len() == 22 && id.bytes().all(|b| b.is_ascii_alphanumeric())) {
+                Some(id) => crate::transfer::spotify::canvas::lyrics(&self.data_dir, id).await,
+                None => Ok(None),
+            }
+        };
+        let mut set = self.lyrics.fetch(&query, ytm::lyrics(&self.api, &t.id), spotify).await.unwrap_or_else(|e| {
             log::warn!("lyrics failed: {e:#}");
             LyricsSet::default()
         });
