@@ -13,7 +13,7 @@
 <img src="screenshots/home.png" alt="Tide's Home" width="800">
 </div>
 
-Tide 5 is written in Rust: one process and one window, with no Electron. WebView2 is used only to sign in and to play Spotify and SoundCloud's protected tracks. Tide is unofficial and is not affiliated with or endorsed by YouTube, Google, SoundCloud or Spotify.
+Tide 5 is written in Rust: one window, with no Electron. WebView2 is used only to sign in to YouTube Music and SoundCloud, to play SoundCloud's protected tracks and to get some lyrics. Spotify uses no web player: Tide plays it with its own engine. Tide is unofficial and is not affiliated with or endorsed by YouTube, Google, SoundCloud or Spotify.
 
 ## Features
 
@@ -43,6 +43,8 @@ Copy `assets/models/*.onnx` to `target/release/models/`. The installer is built 
 
 * Tide is a fork of [Orchard](https://github.com/sfg5453/orchard) by SFG545, AGPL-3.0-or-later. Code ported from it keeps that licence ([LICENSE-AGPL](LICENSE-AGPL)).
 * The native app is built on ytm-rs by grapedjuice, GPL-3.0 ([LICENSE](LICENSE)), and has been modified from it.
+* The Spotify engine (`crates/`) comes from [Mystify](https://github.com/Angelydapeely56/Mystify), MIT ([licence](crates/MYSTIFY-LICENSE.txt)), and has been modified from it.
+* The data in `crates/tide-core/src/playplay/data` comes from [SpotiRip-Lossless](https://github.com/mcbabel/SpotiRip-Lossless), CC BY-NC-SA 4.0: non-commercial use only ([notice](crates/tide-core/src/playplay/data/NOTICE.md)).
 * Modifications Copyright © 2026 martinesq.
 
 This program is distributed without any warranty.
