@@ -1,0 +1,22 @@
+{
+  "id": "tide-tokyo-night",
+  "name": "Tokyo Night",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Tokyo Night colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#7aa2f7",
+  "background": {
+    "mode": "solid",
+    "solid": "#13131a"
+  },
+  "chrome": {
+    "bar_color": "#1a1b26"
+  },
+  "app": {
+    "text_dim": "#a9b1d6",
+    "menu_color": "#1a1b26"
+  }
+}

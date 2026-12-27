@@ -1,0 +1,22 @@
+{
+  "id": "tide-catppuccin",
+  "name": "Catppuccin Mocha",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Catppuccin Mocha colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#cba6f7",
+  "background": {
+    "mode": "solid",
+    "solid": "#11111b"
+  },
+  "chrome": {
+    "bar_color": "#1e1e2e"
+  },
+  "app": {
+    "text_dim": "#b4bbd6",
+    "menu_color": "#1e1e2e"
+  }
+}

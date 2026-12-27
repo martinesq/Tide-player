@@ -144,7 +144,7 @@ pub fn naming(app: &mut App, ctx: &egui::Context) {
 }
 
 fn mode_of(t: &Track) -> Mode {
-    if crate::spotify_player::is_id(&t.id) {
+    if crate::spotify_native::is_id(&t.id) {
         Mode::Spotify
     } else if crate::soundcloud::is_id(&t.id) {
         Mode::Sc
@@ -211,9 +211,11 @@ fn card_of_song(t: Track) -> Card {
 
 /// Spotify's songs for `key`, as Tide's.
 fn spotify_songs(app: &mut App, ctx: &egui::Context, key: &str, what: spotify::What) -> Option<Load> {
-    let sp_dc = spotify::sign_in_cookie(app)?;
+    if !spotify::signed_in(app) {
+        return None;
+    }
     let songs = |tracks: &[crate::transfer::spotify::Track]| Load::Songs(Arc::new(tracks.iter().enumerate().map(|(i, t)| spotify::song(t, i)).collect()));
-    Some(match spotify::load(app, ctx, key, what, &sp_dc) {
+    Some(match spotify::load(app, ctx, key, what) {
         spotify::Load::Tracks(tracks) => {
             // Turned into Tide's once, not every frame.
             let mine = format!("sp:{key}:{}", tracks.len());
@@ -262,7 +264,7 @@ fn sources(app: &mut App, ctx: &egui::Context, term: Option<&str>) -> Vec<(Mode,
 /// Songs to follow `seed`: in the Mix from all three clients, otherwise from Spotify alone.
 /// YouTube Music's radio of it says what goes with it; the others are looked up from that.
 pub fn radio(app: &mut App, seed: Track, ask: u64) {
-    let sp_dc = spotify::sign_in_cookie(app);
+    let signed = spotify::signed_in(app);
     let (backend, slot, auth) = (app.backend.clone(), app.spotify.client.clone(), app.logged_in);
     let (api, sc) = (backend.api(), backend.sc());
     let all = crate::soundcloud::mode() == Mode::All;
@@ -283,11 +285,13 @@ pub fn radio(app: &mut App, seed: Track, ask: u64) {
         });
         let yt: Vec<Track> = yt.into_iter().filter(|t| !t.title.eq_ignore_ascii_case(&seed.title)).collect();
         let sp = async {
-            let sp_dc = sp_dc?;
+            if !signed {
+                return None;
+            }
             let client = {
                 let mut slot = slot.lock().await;
                 if slot.is_none() {
-                    *slot = crate::transfer::spotify::Client::connect(Some(&sp_dc), &data_dir).await.ok().map(Arc::new);
+                    *slot = crate::transfer::spotify::Client::connect(&data_dir).await.ok().map(Arc::new);
                 }
                 slot.clone()?
             };
@@ -444,7 +448,7 @@ fn feed(app: &mut App, ui: &mut Ui) {
         }
         Ok(Load::Shelves(Arc::new(shelves)))
     });
-    let sp = spotify::sign_in_cookie(app).map(|sp_dc| spotify::load(app, &ctx, "home", spotify::What::Home, &sp_dc));
+    let sp = spotify::signed_in(app).then(|| spotify::load(app, &ctx, "home", spotify::What::Home));
 
     let empty = Arc::new(Vec::new());
     let shelves = |load: &Load| if let Load::Shelves(s) = load { s.clone() } else { empty.clone() };

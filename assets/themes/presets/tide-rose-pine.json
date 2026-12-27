@@ -1,0 +1,22 @@
+{
+  "id": "tide-rose-pine",
+  "name": "Rosé Pine",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Rosé Pine colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#ebbcba",
+  "background": {
+    "mode": "solid",
+    "solid": "#13111c"
+  },
+  "chrome": {
+    "bar_color": "#1f1d2e"
+  },
+  "app": {
+    "text_dim": "#aaa6c3",
+    "menu_color": "#1f1d2e"
+  }
+}

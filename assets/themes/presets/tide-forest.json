@@ -1,0 +1,22 @@
+{
+  "id": "tide-forest",
+  "name": "Forest",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Forest colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#5fd38d",
+  "background": {
+    "mode": "solid",
+    "solid": "#0b1510"
+  },
+  "chrome": {
+    "bar_color": "#12211a"
+  },
+  "app": {
+    "text_dim": "#a3c2ae",
+    "menu_color": "#12211a"
+  }
+}

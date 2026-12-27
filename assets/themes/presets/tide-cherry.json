@@ -1,0 +1,22 @@
+{
+  "id": "tide-cherry",
+  "name": "Cherry",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Cherry colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#ff6b95",
+  "background": {
+    "mode": "solid",
+    "solid": "#17090e"
+  },
+  "chrome": {
+    "bar_color": "#240f16"
+  },
+  "app": {
+    "text_dim": "#dcaeb9",
+    "menu_color": "#240f16"
+  }
+}

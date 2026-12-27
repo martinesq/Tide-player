@@ -1,6 +1,6 @@
 [package]
 name = "tide-rust"
-version = "5.1.0"
+version = "5.2.0"
 edition = "2024"
 license = "GPL-3.0-only AND AGPL-3.0-or-later"
 repository = "https://github.com/martinesq/Tide-player"
@@ -95,6 +95,12 @@ uuid = { version = "1.27", features = ["v4"] }
 # pure Rust, so no runtime DLL to ship, and a model is freed as soon as it has run.
 rten = "0.28"
 rten-tensor = "0.28"
+# Spotify engine (crates/): from Mystify (MIT, see crates/MYSTIFY-LICENSE.txt), without a webview.
+tide-proto = { path = "crates/tide-proto" }
+tide-core = { path = "crates/tide-core" }
+tide-audio = { path = "crates/tide-audio" }
+tide-player = { path = "crates/tide-player" }
+
 
 [target.'cfg(windows)'.dependencies]
 # Windows Credential Manager, for the Google and Spotify sign-ins.
@@ -169,5 +175,3 @@ eframe = { path = "vendor/eframe" }
 epaint = { path = "vendor/epaint" }
 souvlaki = { path = "vendor/souvlaki" }
 winit = { path = "vendor/winit" }
-# Tide's ad block refuses requests (with_request_blocker, Windows): see vendor/wry/README.md.
-wry = { path = "vendor/wry" }

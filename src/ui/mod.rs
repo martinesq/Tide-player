@@ -2214,10 +2214,11 @@ impl eframe::App for App {
         } else if self.np_open && playing && !self.mini.busy() {
             pace::repaint_after(ctx, Duration::from_millis(33));
         } else if playing && widgets::equalizer_shown(ctx) {
-            // The playing row's bars need a steady, full rate to read as smooth.
-            pace::repaint_after(ctx, Duration::from_millis(16));
+            // The playing row's bars move in steps of 1/12 s (`widgets::EQ_STEPS`): every frame
+            // redraws the whole window, so fewer frames are less GPU.
+            pace::repaint_after(ctx, Duration::from_millis(1000 / widgets::EQ_STEPS as u64));
         } else if playing && self.anim_bg && !self.flat_bg && shell::pages_bg_moves(self.look()) {
-            pace::repaint_after(ctx, Duration::from_millis(66));
+            pace::repaint_after(ctx, shell::BG_PLAY_GAP);
         } else if playing || self.buffering {
             // In the background with the pointer elsewhere, once a second is enough for the
             // clock and the seek bar.

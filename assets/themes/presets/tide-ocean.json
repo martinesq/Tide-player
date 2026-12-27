@@ -1,0 +1,22 @@
+{
+  "id": "tide-ocean",
+  "name": "Ocean",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Ocean colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#38bdf8",
+  "background": {
+    "mode": "solid",
+    "solid": "#06141f"
+  },
+  "chrome": {
+    "bar_color": "#0b2030"
+  },
+  "app": {
+    "text_dim": "#9cbdd4",
+    "menu_color": "#0b2030"
+  }
+}

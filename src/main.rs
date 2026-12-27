@@ -9,9 +9,7 @@ mod fullscreen;
 mod hls;
 mod proxy;
 mod renderer;
-mod plugins;
 mod rtss;
-mod spotify_adblock;
 mod airplay;
 mod analysis;
 mod bestmix;
@@ -59,7 +57,7 @@ mod recognize;
 mod remote;
 mod shader;
 mod soundcloud;
-mod spotify_player;
+mod spotify_native;
 mod sponsorblock;
 mod stream;
 mod theme;
@@ -111,7 +109,7 @@ fn main() -> eframe::Result {
     // Child-process modes for the webview windows (see login.rs / turnstile.rs).
     let mut args = std::env::args_os().skip(1);
     if let (Some(flag), Some(dir)) = (args.next(), args.next()) {
-        if flag == login::FLAG || flag == login::SPOTIFY_FLAG || flag == login::SOUNDCLOUD_FLAG || flag == turnstile::FLAG || flag == drm::FLAG || flag == spotify_player::FLAG {
+        if flag == login::FLAG || flag == login::SOUNDCLOUD_FLAG || flag == turnstile::FLAG || flag == drm::FLAG || flag == spotify_native::FLAG {
             // The parent hands its proxy setting down through the environment.
             proxy::init(std::path::Path::new(""));
             let language = args.next().and_then(|arg| arg.into_string().ok());
@@ -121,8 +119,8 @@ fn main() -> eframe::Result {
             login::child_main(login::Site::Google, dir.into());
             return Ok(());
         }
-        if flag == spotify_player::FLAG {
-            spotify_player::child_main(dir.into());
+        if flag == spotify_native::FLAG {
+            spotify_native::child_main(dir.into());
             return Ok(());
         }
         if flag == drm::FLAG {
@@ -131,10 +129,6 @@ fn main() -> eframe::Result {
         }
         if flag == login::SOUNDCLOUD_FLAG {
             login::child_main(login::Site::SoundCloud, dir.into());
-            return Ok(());
-        }
-        if flag == login::SPOTIFY_FLAG {
-            login::child_main(login::Site::Spotify, dir.into());
             return Ok(());
         }
         if flag == turnstile::FLAG {
@@ -153,6 +147,8 @@ fn main() -> eframe::Result {
     } else if deeplink::forward_show() {
         return Ok(());
     }
+    // The Spotify engine keeps its sign-in and caches in Tide's data folder, as its player does.
+    tide_core::user_data::set_data_dir(data_dir());
     init_logging();
     settle_window_system();
     trim_heap_periodically();

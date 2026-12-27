@@ -84,6 +84,8 @@ pub struct State {
     pub gone: bool,
     /// What the Spotify player last said about its page.
     pub page: Value,
+    /// Spotify's sign-in page and the code to type there, when the player asks for a sign-in.
+    pub login: Option<(String, String)>,
 }
 
 impl State {
@@ -95,6 +97,9 @@ impl State {
         self.ready |= v["ready"] == true;
         if v["page"].is_object() {
             self.page = v["page"].clone();
+        }
+        if let Some(url) = v["login"]["url"].as_str() {
+            self.login = Some((url.to_owned(), v["login"]["code"].as_str().unwrap_or_default().to_owned()));
         }
         if let Some(t) = v["time"].as_f64() {
             self.time = t;
@@ -124,7 +129,7 @@ impl Player {
         Self::spawn_as(FLAG, profile_dir)
     }
 
-    /// A player of another kind, with the same protocol (see `crate::spotify_player`).
+    /// A player of another kind, with the same protocol (see `crate::spotify_native`).
     pub fn spawn_as(flag: &str, profile_dir: &Path) -> anyhow::Result<Self> {
         let mut cmd = Command::new(std::env::current_exe()?);
         crate::proxy::pass_to(&mut cmd);

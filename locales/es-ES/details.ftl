@@ -11,7 +11,6 @@ nav-your-mixes = Tus mezclas
 login-youtube = Iniciar sesión en YouTube Music
 login-lyrics = Verificando el acceso a las letras
 login-failed = Error de inicio de sesión: { $error }
-login-spotify-failed = Error de inicio de sesión de Spotify: { $error }
 backend-error = Error en { $operation }: { $error }
 backend-unexpected-reply = Respuesta inesperada de YouTube
 backend-offline = No se puede conectar con YouTube Music. Las canciones descargadas siguen sonando, desde Biblioteca › Descargas.

@@ -11,7 +11,6 @@ nav-your-mixes = Jouw mixen
 login-youtube = Inloggen bij YouTube Music
 login-lyrics = Toegang tot songteksten controleren
 login-failed = Aanmeldvenster mislukt: { $error }
-login-spotify-failed = Spotify-aanmeldvenster mislukt: { $error }
 backend-error = { $operation } mislukt: { $error }
 backend-unexpected-reply = Onverwacht antwoord van YouTube
 backend-offline = YouTube Music is niet bereikbaar. Gedownloade nummers blijven spelen, via Bibliotheek › Downloads.

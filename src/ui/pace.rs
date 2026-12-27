@@ -47,9 +47,10 @@ pub(super) fn frame(ctx: &egui::Context, ultra: bool) {
         p.gap = gap();
         p.gap_checked = now;
     }
-    // In performance mode, a pointer that's only moving gets 30 fps: hover needs no more,
-    // and every frame draws the whole window. Windows still moves the cursor smoothly.
-    let hovering = crate::theme::anim_off() && ctx.input(|i| only_moves(&i.events, i.pointer.any_down()));
+    // A pointer that's only moving gets 30 fps, in every mode: hover needs no more, and every
+    // frame draws the whole window (moving the mouse alone cost a good share of the GPU).
+    // Windows still moves the cursor smoothly.
+    let hovering = ctx.input(|i| only_moves(&i.events, i.pointer.any_down()));
     // Ultra draws 30 fps at most, scrolling included: at 60, scrolling doubles GPU use. Under
     // 30 the GPU just clocks down and shows the same percentage.
     let floor = Duration::from_millis(if ultra || hovering { 32 } else { 0 });

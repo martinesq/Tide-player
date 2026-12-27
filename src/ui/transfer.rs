@@ -492,7 +492,7 @@ fn spotify_account_row(app: &mut App, ui: &mut Ui, account: &Account, compact: b
         dim(ui, crate::tr!("settings-sign-in-finish"));
     }
     if sign_out {
-        xfer.set_cookie(None, &app.backend);
+        xfer.spotify_signed_out();
         app.xfer.picked = None;
         // "Change" signs straight in again.
         if compact {

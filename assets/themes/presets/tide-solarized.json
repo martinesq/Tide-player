@@ -1,0 +1,22 @@
+{
+  "id": "tide-solarized",
+  "name": "Solarized Dark",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Solarized Dark colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#2aa198",
+  "background": {
+    "mode": "solid",
+    "solid": "#00212b"
+  },
+  "chrome": {
+    "bar_color": "#002b36"
+  },
+  "app": {
+    "text_dim": "#a3b1b1",
+    "menu_color": "#002b36"
+  }
+}

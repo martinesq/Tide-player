@@ -138,11 +138,9 @@ transfer-review-kept = Dipertahankan
 ## Why a transfer stopped, or a playlist link wasn't taken.
 
 # { $error } is what went wrong, as the app or Spotify said it.
-transfer-error-save-sign-in = Tidak dapat menyimpan data masuk Spotify: { $error }
 transfer-error-read-library = Tidak dapat membaca koleksi Spotify Anda: { $error }
 transfer-error-progress-saved = { $error }. Progres Anda tersimpan; coba lagi untuk melanjutkan dari tempat terakhir.
 transfer-error-account-changed = Dihentikan: akun atau channel YouTube Music telah berubah
-transfer-error-liked-signed-out = Masuk ke Spotify untuk menyalin Lagu yang Disukai
 transfer-error-not-searched = { $count ->
    *[other] { $count } lagu tidak dapat dicari (tidak ada koneksi, atau YouTube Music membatasi permintaan)
 }
@@ -156,8 +154,4 @@ transfer-error-like = Gagal menyukai lagu
 transfer-error-not-spotify-link = Tautan tersebut bukan tautan open.spotify.com
 transfer-error-not-playlist-link = Tautan tersebut bukan tautan playlist
 transfer-error-not-spotify-playlist = Tautan tersebut bukan tautan playlist Spotify
-transfer-error-playlist-not-found = Spotify tidak dapat menemukan playlist tersebut. Jika bersifat pribadi, masuk ke Spotify terlebih dahulu
-transfer-error-no-songs = Playlist Spotify tersebut tidak memiliki lagu
 transfer-error-library-sign-in = Spotify tidak memuat koleksi Anda; silakan masuk kembali ke Spotify
-transfer-error-liked-sign-in = Spotify tidak memuat Lagu yang Disukai; silakan masuk kembali ke Spotify
-transfer-error-expired = Sesi masuk Spotify Anda telah berakhir. Silakan masuk kembali ke Spotify

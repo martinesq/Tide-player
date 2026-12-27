@@ -1,0 +1,22 @@
+{
+  "id": "tide-nord",
+  "name": "Nord",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Nord colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#88c0d0",
+  "background": {
+    "mode": "solid",
+    "solid": "#242933"
+  },
+  "chrome": {
+    "bar_color": "#2e3440"
+  },
+  "app": {
+    "text_dim": "#c3cbd9",
+    "menu_color": "#2e3440"
+  }
+}

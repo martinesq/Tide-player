@@ -11,7 +11,6 @@ nav-your-mixes = I tuoi mix
 login-youtube = Accedi a YouTube Music
 login-lyrics = Verifica dell’accesso ai testi
 login-failed = Errore della finestra di accesso: { $error }
-login-spotify-failed = Errore della finestra di accesso a Spotify: { $error }
 backend-error = Errore in { $operation }: { $error }
 backend-unexpected-reply = Risposta imprevista di YouTube
 backend-offline = Impossibile raggiungere YouTube Music. I brani scaricati continuano a suonare, da Raccolta › Download.

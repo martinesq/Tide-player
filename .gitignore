@@ -2,7 +2,6 @@
 installer/Output/
 .claude/
 
-/src/spotify_adblock.rs
 
 # Runtime logs: they hold listening activity (track IDs). Never push.
 *.log

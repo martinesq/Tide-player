@@ -1,5 +1,5 @@
 //! Spotify's screen: the library and search, read with the sign-in, and playback through
-//! the hidden web player (see `crate::spotify_player`), so what's heard and liked is in the
+//! Tide's engine (see `crate::spotify_native`), so what's heard and liked is in the
 //! account like anywhere else. A Spotify song goes in Tide's queue like any other, so the
 //! bar, Up next, the background and the media keys are Tide's; the player only sounds it.
 
@@ -21,6 +21,8 @@ use crate::transfer::spotify::{Card, Client, Found, Shelf, Source, Track};
 
 #[derive(Default)]
 pub struct Spotify {
+    /// The account generation the loads above were asked under (see `Transfer::account_generation`).
+    account_gen: u64,
     player: Option<crate::drm::Player>,
     /// What to play once the player's page is up, and since when it's been waiting.
     waiting: Option<(Value, Instant)>,
@@ -36,10 +38,11 @@ pub struct Spotify {
     loads: Arc<Mutex<HashMap<String, Load>>>,
     pub(super) client: Arc<tokio::sync::Mutex<Option<Arc<Client>>>>,
     search: String,
+    /// The sign-in page already opened in the browser.
+    login_url: Option<String>,
     /// Which kind of search result shows: all, songs, artists, albums, playlists.
     filter: usize,
     /// The saved sign-in, read now and then: asking Windows every frame is slow.
-    cookie: Option<(Instant, Option<String>)>,
     pub(super) history: super::tidemix::History<View>,
     /// The player couldn't be started ahead of a Play: don't keep trying.
     cold: bool,
@@ -111,6 +114,8 @@ pub(super) enum View {
     #[default]
     Home,
     Library,
+    /// The artists the user follows, as cards.
+    Artists,
     List(Source, String, Option<String>),
     Search(String),
 }
@@ -139,6 +144,7 @@ async fn ask(client: &Client, what: &What) -> anyhow::Result<Load> {
         What::Library => Load::Library(Arc::new(client.account().await?)),
         What::List(Source::Liked) => Load::Tracks(Arc::new(client.liked(|_, _| {}).await?.tracks)),
         What::List(Source::Playlist(id)) => Load::Tracks(Arc::new(client.playlist(id, |_, _| {}).await?.tracks)),
+        What::List(source @ Source::Artist(_)) => Load::Tracks(Arc::new(client.artist(source).await?)),
         What::Search(term) => Load::Found(Arc::new(client.search(term).await?)),
     })
 }
@@ -148,6 +154,7 @@ fn page_of(source: &Source) -> String {
     match source {
         Source::Liked => "/collection/tracks".to_owned(),
         Source::Playlist(id) => format!("/playlist/{id}"),
+        Source::Artist(id) => format!("/artist/{id}"),
     }
 }
 
@@ -166,7 +173,7 @@ impl Spotify {
             .filter(|e| !account.name.is_empty() && e.owner == account.name)
             .filter_map(|e| match &e.source {
                 Source::Playlist(id) => Some(card_of(&format!("spotify:playlist:{id}"), &e.name, "", e.art.as_deref())),
-                Source::Liked => None,
+                Source::Liked | Source::Artist(_) => None,
             })
             .collect()
     }
@@ -192,14 +199,8 @@ impl Spotify {
         self.shown = false;
     }
 
-    fn start(&mut self, data_dir: &std::path::Path, sp_dc: &str) -> anyhow::Result<()> {
-        // Inside the sign-in's folder: signing out removes it too.
-        let profile = data_dir.join("webview-spotify");
-        std::fs::create_dir_all(&profile)?;
-        std::fs::write(profile.join("adblock"), if crate::plugins::SPOTIFY_ADBLOCK_READY && crate::plugins::spotify_adblock(data_dir) { "1" } else { "0" })?;
-        let mut player = crate::drm::Player::spawn_as(crate::spotify_player::FLAG, &profile.join("player"))?;
-        player.send(json!({ "cookie": sp_dc }));
-        self.player = Some(player);
+    fn start(&mut self, data_dir: &std::path::Path) -> anyhow::Result<()> {
+        self.player = Some(crate::drm::Player::spawn_as(crate::spotify_native::FLAG, data_dir)?);
         Ok(())
     }
 
@@ -215,13 +216,13 @@ impl Spotify {
 }
 
 /// What's asked under `key`, asking for it if nobody has.
-pub(super) fn load(app: &App, ctx: &egui::Context, key: &str, what: What, sp_dc: &str) -> Load {
+pub(super) fn load(app: &App, ctx: &egui::Context, key: &str, what: What) -> Load {
     let mut loads = app.spotify.loads.lock().unwrap();
     if let Some(found) = loads.get(key) {
         return found.clone();
     }
     loads.insert(key.to_owned(), Load::Busy);
-    let (loads_out, client, ctx, key, sp_dc) = (app.spotify.loads.clone(), app.spotify.client.clone(), ctx.clone(), key.to_owned(), sp_dc.to_owned());
+    let (loads_out, client, ctx, key) = (app.spotify.loads.clone(), app.spotify.client.clone(), ctx.clone(), key.to_owned());
     let data_dir = app.backend.data_dir().to_path_buf();
     app.backend.spawn(async move {
         let started = Instant::now();
@@ -232,7 +233,7 @@ pub(super) fn load(app: &App, ctx: &egui::Context, key: &str, what: What, sp_dc:
                 let connected = {
                     let mut slot = client.lock().await;
                     if slot.is_none() {
-                        *slot = Some(Arc::new(Client::connect(Some(&sp_dc), &data_dir).await?));
+                        *slot = Some(Arc::new(Client::connect(&data_dir).await?));
                     }
                     slot.clone().expect("just connected")
                 };
@@ -271,31 +272,31 @@ pub(super) fn load(app: &App, ctx: &egui::Context, key: &str, what: What, sp_dc:
     Load::Busy
 }
 
-pub(super) fn sign_in_cookie(app: &mut App) -> Option<String> {
-    if matches!(*app.transfer.account.lock().unwrap(), Account::SignedOut) {
-        app.spotify.cookie = None;
+/// Signed in to Spotify: the account is read, and not signed out.
+/// The signed-in Spotify account's name and picture, once its library has loaded.
+pub(super) fn account(app: &App, ctx: &egui::Context) -> Option<(String, Option<String>)> {
+    if !signed_in(app) {
         return None;
     }
-    // None yet is asked again soon: a sign-in may be landing.
-    let fresh = app.spotify.cookie.as_ref().filter(|(at, found)| at.elapsed().as_secs() < if found.is_some() { 30 } else { 1 });
-    if let Some((_, found)) = fresh {
-        return found.clone();
+    match load(app, ctx, "library", What::Library) {
+        Load::Library(account) => Some((account.name.clone(), account.avatar.clone())),
+        _ => None,
     }
-    let data_dir = app.backend.data_dir().to_path_buf();
-    let found = crate::vault::get(crate::transfer::VAULT, &data_dir).and_then(|b| String::from_utf8(b).ok());
-    app.spotify.cookie = Some((Instant::now(), found.clone()));
-    found
+}
+
+pub(super) fn signed_in(app: &App) -> bool {
+    !matches!(*app.transfer.account.lock().unwrap(), Account::SignedOut)
 }
 
 /// Start the player if it isn't, ask it for the sound's page, and remember what's expected.
 fn ask_player(app: &mut App, sound: Sound) -> bool {
-    let Some(sp_dc) = sign_in_cookie(app) else {
+    if !signed_in(app) {
         app.toast(crate::tr!("clients-sign-in-to-play"));
         return false;
-    };
+    }
     if app.spotify.player.is_none() {
         let data_dir = app.backend.data_dir().to_path_buf();
-        if let Err(e) = app.spotify.start(&data_dir, &sp_dc) {
+        if let Err(e) = app.spotify.start(&data_dir) {
             app.toast(format!("Spotify: {e:#}"));
             return false;
         }
@@ -337,7 +338,7 @@ fn restart_for_ad(app: &mut App, mut sound: Sound) {
 /// Tide's queue came to a Spotify song.
 pub fn begin(app: &mut App, track: &crate::model::Track, at: Duration) {
     app.audio.status.mirror(false, at.as_millis() as u64, track.duration.map_or(0, |d| d as u64 * 1000));
-    let Some(path) = crate::spotify_player::path(&format!("spotify:track:{}", track.id.trim_start_matches("sp:"))) else {
+    let Some(path) = crate::spotify_native::path(&format!("spotify:track:{}", track.id.trim_start_matches("sp:"))) else {
         app.buffering = false;
         app.toast(crate::tr!("clients-cant-ask-again"));
         return;
@@ -421,8 +422,8 @@ fn prune(app: &App, key: &str, gone: impl Fn(&Track) -> bool) {
 }
 
 /// Which songs have their heart filled, from the liked list kept under `key`.
-fn hearts(app: &mut App, ctx: &egui::Context, key: &str, sp_dc: &str) {
-    if let Load::Tracks(liked) = load(app, ctx, key, What::List(Source::Liked), sp_dc)
+fn hearts(app: &mut App, ctx: &egui::Context, key: &str) {
+    if let Load::Tracks(liked) = load(app, ctx, key, What::List(Source::Liked))
         && liked.first().is_some_and(|t| !app.liked.contains(&song(t, 0).id))
     {
         app.liked.extend(liked.iter().enumerate().map(|(i, t)| song(t, i).id));
@@ -431,9 +432,9 @@ fn hearts(app: &mut App, ctx: &egui::Context, key: &str, sp_dc: &str) {
 
 /// What the mix's screens need of the account: its playlists for the menus, and the hearts.
 pub(super) fn account_for_mix(app: &mut App, ctx: &egui::Context) {
-    let Some(sp_dc) = sign_in_cookie(app) else { return };
-    load(app, ctx, "library", What::Library, &sp_dc);
-    hearts(app, ctx, LIKED_KEYS[1], &sp_dc);
+    if !signed_in(app) { return };
+    load(app, ctx, "library", What::Library);
+    hearts(app, ctx, LIKED_KEYS[1]);
 }
 
 /// Send what's waiting, and take in what Spotify answered.
@@ -486,15 +487,15 @@ fn changes(app: &mut App, ctx: &egui::Context) {
             }
         }
         app.spotify.loads.lock().unwrap().retain(|k, _| !drop.contains(k));
-        if drop.iter().any(|k| k == "library") && let Some(sp_dc) = sign_in_cookie(app) {
-            load(app, ctx, "library", What::Library, &sp_dc);
+        if drop.iter().any(|k| k == "library") && signed_in(app) {
+            load(app, ctx, "library", What::Library);
         }
     }
     for edit in std::mem::take(&mut app.spotify.asked) {
-        let Some(sp_dc) = sign_in_cookie(app) else {
+        if !signed_in(app) {
             app.toast(crate::tr!("clients-sign-in-to-play"));
             return;
-        };
+        }
         let (done, client, ctx, data_dir) = (app.spotify.done.clone(), app.spotify.client.clone(), ctx.clone(), app.backend.data_dir().to_path_buf());
         app.backend.spawn(async move {
             let run = async {
@@ -503,7 +504,7 @@ fn changes(app: &mut App, ctx: &egui::Context) {
                     let connected = {
                         let mut slot = client.lock().await;
                         if slot.is_none() {
-                            *slot = Some(Arc::new(Client::connect(Some(&sp_dc), &data_dir).await?));
+                            *slot = Some(Arc::new(Client::connect(&data_dir).await?));
                         }
                         slot.clone().expect("just connected")
                     };
@@ -596,6 +597,14 @@ pub fn outside(app: &mut App, ctx: &egui::Context) {
     let Some(player) = &app.spotify.player else { return };
     let state = player.state();
     let now = &state.page;
+    // The sign-in page opens once, with its code told in a toast.
+    if let Some((url, code)) = &state.login
+        && app.spotify.login_url.as_ref() != Some(url)
+    {
+        app.spotify.login_url = Some(url.clone());
+        ctx.open_url(egui::OpenUrl::new_tab(url));
+        app.toast(crate::tr!("clients-spotify-code", code = code.as_str()));
+    }
     if let Some((_, since)) = &app.spotify.waiting
         && !now.is_null()
         && now["signedIn"] == true
@@ -627,7 +636,7 @@ pub fn outside(app: &mut App, ctx: &egui::Context) {
     let shown = between(now["position"].as_u64().unwrap_or_default(), now["stamp"].as_u64().unwrap_or_default(), now_ms, playing);
     let position = exact(now["ms"].as_u64(), now["now"].as_u64().unwrap_or(now_ms), now_ms, playing, shown);
     let duration = now["duration"].as_u64().unwrap_or_default() * 1000;
-    let ours = app.current().filter(|t| crate::spotify_player::is_id(&t.id)).map(|t| t.id.clone());
+    let ours = app.current().filter(|t| crate::spotify_native::is_id(&t.id)).map(|t| t.id.clone());
     let Some(mut sound) = app.spotify.sound.take() else {
         ctx.request_repaint_after(Duration::from_secs(1));
         // With its window on show, what's pressed there is left alone.
@@ -647,8 +656,15 @@ pub fn outside(app: &mut App, ctx: &egui::Context) {
         return;
     }
     ctx.request_repaint_after(Duration::from_millis(if sound.on { 150 } else { 60 }));
-    if state.gone || state.error.is_some() || now["signedIn"] == false {
-        let why = state.error.clone().unwrap_or_else(|| if state.gone { crate::tr!("clients-player-closed").to_owned() } else { crate::tr!("clients-player-signed-out").to_owned() });
+    // Spotify's license limit: asking again only extends it, so Tide stops instead of reloading.
+    let trouble = now["trouble"].as_str().unwrap_or_default();
+    let limited = trouble.contains("rate-limited") || trouble.contains("429");
+    if state.gone || state.error.is_some() || now["signedIn"] == false || limited {
+        let why = if limited {
+            crate::tr!("clients-spotify-limited").to_owned()
+        } else {
+            state.error.clone().unwrap_or_else(|| if state.gone { crate::tr!("clients-player-closed").to_owned() } else { crate::tr!("clients-player-signed-out").to_owned() })
+        };
         app.toast(format!("Spotify: {why}"));
         app.buffering = false;
         app.audio.status.mirror(false, 0, 0);
@@ -817,13 +833,14 @@ fn line(ui: &Ui, at: egui::Pos2, text: &str, font: egui::FontId, color: Color32,
 }
 
 /// Spotify's own places, for the sidebar: icon, name, and whether it's the one on show.
-pub fn places(app: &App) -> [(char, &'static str, bool); 4] {
+pub fn places(app: &App) -> [(char, &'static str, bool); 5] {
     let view = &app.spotify.view;
     [
         (icon::HOUSE, crate::tr!("settings-home"), matches!(view, View::Home)),
         (icon::SEARCH, crate::tr!("clients-search"), matches!(view, View::Search(_))),
         (icon::LIBRARY, crate::tr!("clients-library"), matches!(view, View::Library)),
         (icon::HEART, crate::tr!("nav-liked-songs"), matches!(view, View::List(Source::Liked, ..))),
+        (icon::MIC_VOCAL, crate::tr!("clients-artists"), matches!(view, View::Artists)),
     ]
 }
 
@@ -839,7 +856,8 @@ pub fn open_place(app: &mut App, i: usize) {
             View::Search(String::new())
         }
         2 => View::Library,
-        _ => View::List(Source::Liked, crate::tr!("nav-liked-songs").to_owned(), None),
+        3 => View::List(Source::Liked, crate::tr!("nav-liked-songs").to_owned(), None),
+        _ => View::Artists,
     };
 }
 
@@ -868,15 +886,16 @@ const WHOLE: &str = "whole:";
 /// Play what a playlist's menu asked for, once all its songs are here.
 fn play_asked(app: &mut App, ctx: &egui::Context) {
     let Some((source, shuffle)) = app.spotify.to_play.clone() else { return };
-    let Some(sp_dc) = sign_in_cookie(app) else {
+    if !signed_in(app) {
         app.spotify.to_play = None;
         return;
-    };
+    }
     let key = match &source {
         Source::Playlist(id) => format!("{WHOLE}{id}"),
         Source::Liked => format!("{WHOLE}liked"),
+        Source::Artist(id) => format!("{WHOLE}artist:{id}"),
     };
-    let found = load(app, ctx, &key, What::List(source), &sp_dc);
+    let found = load(app, ctx, &key, What::List(source));
     if matches!(found, Load::Busy) {
         return;
     }
@@ -921,13 +940,13 @@ fn list_act(app: &mut App, source: Source, name: &str, art: Option<String>, act:
 pub fn playlists(app: &mut App, ui: &mut Ui) {
     let found = app.spotify.loads.lock().unwrap().get("library").cloned();
     let Some(Load::Library(account)) = found else { return };
-    ui.label(egui::RichText::new("PLAYLISTS").font(theme::semibold(11.5)).color(theme::text_faint()));
     egui::ScrollArea::vertical().id_salt("spotify-sidebar").auto_shrink(false).min_scrolled_height(0.0).show(ui, |ui| {
-        let mut entries: Vec<_> = account.library.iter().filter(|e| e.source != Source::Liked).collect();
+        let mut entries: Vec<_> = account.library.iter().filter(|e| matches!(e.source, Source::Playlist(_))).collect();
         entries.sort_by_key(|e| match &e.source {
             Source::Playlist(id) => app.pinned.iter().position(|p| p.strip_prefix(OWN_CARD) == Some(id)).unwrap_or(usize::MAX),
-            Source::Liked => usize::MAX,
+            _ => usize::MAX,
         });
+        ui.label(egui::RichText::new("PLAYLISTS").font(theme::semibold(11.5)).color(theme::text_faint()));
         for entry in entries {
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
             let resp = super::widgets::named(resp, &entry.name).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -966,7 +985,7 @@ pub(super) fn song(t: &Track, i: usize) -> crate::model::Track {
         artists: t.artists.iter().map(|name| crate::model::Link { name: name.clone(), id: None }).collect(),
         album: None,
         duration: t.duration,
-        thumbs: t.art.iter().map(|url| Thumb { url: url.clone(), width: 64, height: 64 }).collect(),
+        thumbs: t.art.iter().map(|url| Thumb { url: url.clone(), width: 300, height: 300 }).collect(),
         track_nr: None,
         plays: None,
         music_video: false,
@@ -1082,7 +1101,7 @@ pub(super) fn show_card(app: &mut App, ui: &mut Ui, card: &crate::model::Card) {
             (Some(source), act) => list_act(app, source.clone(), &card.title, art.clone(), act),
             // An album or an artist: the web player plays it.
             (None, Action::Open(_) | Action::PlayCollection(..)) => {
-                if let Some(open) = crate::spotify_player::path(&uri) {
+                if let Some(open) = crate::spotify_native::path(&uri) {
                     follow(app, open);
                 }
             }
@@ -1098,6 +1117,7 @@ fn header(app: &mut App, ui: &mut Ui) {
     let title = match &app.spotify.view {
         View::Home => crate::tr!("settings-home"),
         View::Library => crate::tr!("clients-library"),
+        View::Artists => crate::tr!("clients-artists"),
         View::Search(_) => crate::tr!("clients-search"),
         View::List(..) => crate::tr!("clients-playlist"),
     };
@@ -1120,7 +1140,7 @@ fn header(app: &mut App, ui: &mut Ui) {
         }
         if typed.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             let term = app.spotify.search.trim().to_owned();
-            match crate::spotify_player::path(&term) {
+            match crate::spotify_native::path(&term) {
                 Some(open) => follow(app, open),
                 None if term.is_empty() => app.spotify.view = View::Home,
                 None => app.spotify.view = View::Search(term),
@@ -1143,7 +1163,13 @@ pub fn page(app: &mut App, ui: &mut Ui) {
 }
 
 fn draw(app: &mut App, ui: &mut Ui) {
-    let Some(sp_dc) = sign_in_cookie(app) else {
+    // A load that failed before the sign-in (or for the last account) is asked again.
+    let generation = app.transfer.account_generation();
+    if app.spotify.account_gen != generation {
+        app.spotify.account_gen = generation;
+        app.spotify.loads.lock().unwrap().clear();
+    }
+    if !signed_in(app) {
         // Signed out: nothing of the last account stays, its player included.
         if app.spotify.player.is_some() || !app.spotify.loads.lock().unwrap().is_empty() {
             app.spotify = Default::default();
@@ -1161,30 +1187,31 @@ fn draw(app: &mut App, ui: &mut Ui) {
             }
         });
         return;
-    };
-    let library = load(app, ui.ctx(), "library", What::Library, &sp_dc);
+    }
+    let library = load(app, ui.ctx(), "library", What::Library);
     // Started on arriving, so the first Play doesn't wait for it.
     if app.spotify.player.is_none() && !app.spotify.cold {
         let data_dir = app.backend.data_dir().to_path_buf();
-        if let Err(e) = app.spotify.start(&data_dir, &sp_dc) {
+        if let Err(e) = app.spotify.start(&data_dir) {
             log::warn!("spotify player: {e:#}");
             app.spotify.cold = true;
         }
     }
-    hearts(app, ui.ctx(), LIKED_KEYS[0], &sp_dc);
+    hearts(app, ui.ctx(), LIKED_KEYS[0]);
     header(app, ui);
     app.spotify.history.seen(&app.spotify.view);
     match app.spotify.view.clone() {
-        View::Home => match load(app, ui.ctx(), "home", What::Home, &sp_dc) {
+        View::Home => match load(app, ui.ctx(), "home", What::Home) {
             Load::Home(shelves) => home(app, ui, &shelves),
             Load::Failed(e) => {
                 failed(ui, &crate::tr!("clients-home-failed", error = e.as_str()));
                 ui.add_space(14.0);
-                library_grid(app, ui, library);
+                library_grid(app, ui, library, false);
             }
             _ => waiting(ui),
         },
-        View::Library => library_grid(app, ui, library),
+        View::Library => library_grid(app, ui, library, false),
+        View::Artists => library_grid(app, ui, library, true),
         View::List(source, name, art) => {
             let key = page_of(&source);
             ui.horizontal(|ui| {
@@ -1230,7 +1257,7 @@ fn draw(app: &mut App, ui: &mut Ui) {
                 Source::Playlist(id) if app.spotify.owns(id) => Some(id.clone()),
                 _ => None,
             };
-            match load(app, ui.ctx(), &key, What::List(source), &sp_dc) {
+            match load(app, ui.ctx(), &key, What::List(source)) {
                 Load::Tracks(tracks) => {
                     if let Some(i) = song_rows(app, ui, &tracks, own.as_deref()) {
                         pick(app, &tracks, i);
@@ -1241,7 +1268,7 @@ fn draw(app: &mut App, ui: &mut Ui) {
             }
         }
         View::Search(term) if term.is_empty() => failed(ui, crate::tr!("clients-type-to-search")),
-        View::Search(term) => match load(app, ui.ctx(), &format!("q:{term}"), What::Search(term.clone()), &sp_dc) {
+        View::Search(term) => match load(app, ui.ctx(), &format!("q:{term}"), What::Search(term.clone())) {
             Load::Found(found) => results(app, ui, &found),
             Load::Failed(e) => failed(ui, &e),
             _ => waiting(ui),
@@ -1305,19 +1332,20 @@ fn card_grid(app: &mut App, ui: &mut Ui, cards: &[Card]) {
     });
 }
 
-fn library_grid(app: &mut App, ui: &mut Ui, library: Load) {
+fn library_grid(app: &mut App, ui: &mut Ui, library: Load, artists: bool) {
     match library {
         Load::Library(account) => {
-            if pill(ui, crate::tr!("clients-new-playlist"), Some(icon::LIST_PLUS), false).clicked() {
+            if !artists && pill(ui, crate::tr!("clients-new-playlist"), Some(icon::LIST_PLUS), false).clicked() {
                 app.actions.push(Action::NamePlaylist(Naming::NewSpotify(Vec::new()), String::new()));
             }
             ui.add_space(14.0);
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(18.0, 18.0);
-                for entry in &account.library {
+                for entry in account.library.iter().filter(|e| matches!(e.source, Source::Artist(_)) == artists) {
                     let uri = match &entry.source {
                         Source::Liked => "spotify:collection".to_owned(),
                         Source::Playlist(id) => format!("spotify:playlist:{id}"),
+                        Source::Artist(id) => format!("spotify:artist:{id}"),
                     };
                     let by = entry.count.map_or_else(|| entry.owner.clone(), |c| crate::tr!("clients-song-count", count = c).to_string());
                     show_card(app, ui, &card_of(&uri, &entry.name, &by, entry.art.as_deref()));

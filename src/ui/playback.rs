@@ -220,7 +220,7 @@ impl App {
         self.radio_asks += 1;
         self.radio_pending = Some(self.radio_asks);
         // Spotify's songs, and everything in the Mix, get their radio from more than one place.
-        if crate::soundcloud::mode() == crate::soundcloud::Mode::All || crate::spotify_player::is_id(&seed.id) {
+        if crate::soundcloud::mode() == crate::soundcloud::Mode::All || crate::spotify_native::is_id(&seed.id) {
             return super::tidemix::radio(self, seed, self.radio_asks);
         }
         self.backend.request(Req::Radio { song_of: self.song_of(&seed), seed: seed.id, smart: false, mix, ask: self.radio_asks });
@@ -246,7 +246,7 @@ impl App {
         if !self.smart_shuffle || !self.queue.shuffled() || self.jam.guest() {
             return;
         }
-        let Some(t) = self.current().filter(|t| !crate::spotify_player::is_id(&t.id)).cloned() else { return };
+        let Some(t) = self.current().filter(|t| !crate::spotify_native::is_id(&t.id)).cloned() else { return };
         self.smart_seed = Some(t.id.clone());
         self.backend.request(Req::Radio { song_of: self.song_of(&t), seed: t.id, smart: true, mix: None, ask: 0 });
     }
@@ -617,7 +617,7 @@ impl App {
         self.buffering = true;
         self.seek_drag = None;
         // Spotify's song: its own player sounds it, the rest is Tide's as with any other.
-        if crate::spotify_player::is_id(&track.id) {
+        if crate::spotify_native::is_id(&track.id) {
             self.playing_as = None;
             self.show_in_media(&track);
             self.request_art();
@@ -766,7 +766,7 @@ impl App {
             return;
         }
         let repeat_one = self.repeats_one();
-        let Some(track) = self.gapless_next(repeat_one).filter(|t| !crate::spotify_player::is_id(&t.id)).cloned() else { return };
+        let Some(track) = self.gapless_next(repeat_one).filter(|t| !crate::spotify_native::is_id(&t.id)).cloned() else { return };
         let song_of = self.song_of(&track);
         let generation = self.alloc_generation();
         let fallback_duration_ms = track.duration.map_or(0, |d| d as u64 * 1000);
@@ -1002,7 +1002,7 @@ impl App {
 
     /// Fetch whatever plays after the current track so skipping is instant.
     pub(super) fn prefetch_next(&self) {
-        if let Some(t) = self.queue.upcoming().filter(|t| !crate::spotify_player::is_id(&t.id))
+        if let Some(t) = self.queue.upcoming().filter(|t| !crate::spotify_native::is_id(&t.id))
             && self.staged.as_ref().is_none_or(|s| s.track.id != t.id)
         {
             self.backend.request(Req::Prefetch { video_id: t.id.clone(), song_of: self.song_of(t) });
@@ -1070,7 +1070,7 @@ impl App {
             // Restored but not loaded yet (nothing for the player to seek): move the start point instead.
             self.resume_at = Some(at);
             self.audio.status.position_ms.store(at.as_millis() as u64, Ordering::Relaxed);
-        } else if self.current().is_some_and(|t| crate::spotify_player::is_id(&t.id)) {
+        } else if self.current().is_some_and(|t| crate::spotify_native::is_id(&t.id)) {
             super::spotify::seek(self, at);
         } else {
             self.audio.send(AudioCmd::Seek(at));
@@ -1093,7 +1093,7 @@ impl App {
             return;
         }
         let playing = self.playing();
-        if self.current().is_some_and(|t| crate::spotify_player::is_id(&t.id)) {
+        if self.current().is_some_and(|t| crate::spotify_native::is_id(&t.id)) {
             return super::spotify::set_playing(self, !playing);
         }
         // The media controls catch up in `logic` once the player has switched.

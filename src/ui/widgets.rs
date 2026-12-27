@@ -1225,7 +1225,7 @@ pub fn song_menu(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, remov
 
 /// The song menu's items, for menus that add their own (now playing's options).
 pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, remove: Option<usize>, acts: &mut Vec<Action>) {
-    let spotify = crate::spotify_player::is_id(&t.id);
+    let spotify = crate::spotify_native::is_id(&t.id);
     if menu_row(ui, Some(icon::HEART), if liked { crate::tr!("ui-unlike") } else { crate::tr!("ui-like-song") }, true, liked.then_some(t)) {
         acts.push(Action::Like(t.clone(), !liked));
     }
@@ -1283,7 +1283,7 @@ pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, re
 /// copy link, and download or show it in its folder.
 pub fn song_action_icons(ui: &mut Ui, t: &Track, liked: bool, acts: &mut Vec<Action>) {
     let gap = 2.0;
-    let spotify = crate::spotify_player::is_id(&t.id);
+    let spotify = crate::spotify_native::is_id(&t.id);
     let cells: f32 = if spotify { 3.0 } else { 5.0 };
     let w = ((ui.available_width() - (cells - 1.0) * gap) / cells).floor();
     ui.horizontal(|ui| {
@@ -1365,7 +1365,7 @@ pub fn song_actions_rest(ui: &mut Ui, t: &Track, album: Option<&str>, acts: &mut
         acts.push(Action::Enqueue(t.clone()));
     }
     // The radio is YouTube Music's, which doesn't know Spotify's songs.
-    if !crate::spotify_player::is_id(&t.id) && menu_action(ui, Some(icon::RADIO), crate::tr!("player-start-radio")) {
+    if !crate::spotify_native::is_id(&t.id) && menu_action(ui, Some(icon::RADIO), crate::tr!("player-start-radio")) {
         acts.push(Action::Radio(t.clone()));
     }
     let album = go_to_album(t, album);
@@ -1500,6 +1500,9 @@ pub fn pause_bars(ui: &Ui, center: Pos2, r: f32, color: Color32) {
 /// The playing row's bars: three rounded bars rising and falling at their own slow
 /// pace, settling low when paused. They tell the frame pacing they're on screen, so
 /// they move at a steady rate instead of the page's slower one.
+/// Poses per second of the playing bars (see `equalizer`).
+pub const EQ_STEPS: u32 = 12;
+
 pub fn equalizer(ui: &Ui, rect: Rect, time: f64, playing: bool, color: Color32) {
     let ctx = ui.ctx();
     // With animations off (performance mode) the bars stay still: moving, they redraw the
@@ -1515,7 +1518,9 @@ pub fn equalizer(ui: &Ui, rect: Rect, time: f64, playing: bool, color: Color32) 
     let gap = snap(bar_w * 0.75);
     let total = bar_w * 3.0 + gap * 2.0;
     let left = snap(rect.center().x - total / 2.0);
-    let t = time as f32;
+    // Steps of 12 a second, like a GIF of 12 frames: each pose holds still for its step, so the
+    // window redraws 12 times a second while the bars play, not 30 or 60.
+    let t = ((time * f64::from(EQ_STEPS)).floor() / f64::from(EQ_STEPS)) as f32;
     // Two slow waves per bar, so the motion doesn't visibly repeat.
     const WAVES: [(f32, f32, f32); 3] = [(4.1, 2.3, 0.0), (3.3, 5.2, 1.9), (4.7, 2.9, 3.7)];
     for (i, (a, b, off)) in WAVES.into_iter().enumerate() {

@@ -24,9 +24,4 @@ migrate-ask = Bring over the settings, pinned songs and listening history of the
 migrate-failed = Nothing could be read from the previous Tide. Close it and start this one again to retry.
 settings-spotify-canvas = Spotify Canvas
 settings-spotify-canvas-desc = Signed in to Spotify, songs Apple Music has no clip for play their Canvas in Now playing. Their title and artist are sent to Spotify.
-settings-spotify-cookie = Spotify sp_dc cookie
-settings-spotify-cookie-desc = Instead of the sign-in window, paste the sp_dc cookie of open.spotify.com.
-settings-spotify-cookie-save = Save
-settings-spotify-cookie-bad = That isn't an sp_dc cookie.
 
-settings-plugins = Plugins

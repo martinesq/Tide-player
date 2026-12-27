@@ -11,7 +11,6 @@ nav-your-mixes = Your mixes
 login-youtube = Sign in to YouTube Music
 login-lyrics = Verifying lyrics access
 login-failed = Sign-in window failed: { $error }
-login-spotify-failed = Spotify sign-in window failed: { $error }
 backend-error = { $operation } failed: { $error }
 backend-unexpected-reply = YouTube didn't respond properly
 backend-offline = Can't reach YouTube Music. Downloaded songs still play, from Library › Downloads.

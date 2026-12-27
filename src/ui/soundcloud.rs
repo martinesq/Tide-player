@@ -42,7 +42,7 @@ impl App {
         self.swap_queue(from, mode);
         // Spotify's player stays while its song is on (what was loaded always does). Asked after
         // the swap, which a paused song doesn't come through.
-        if matches!(mode, Mode::Ytm | Mode::Sc) && !self.current().is_some_and(|t| crate::spotify_player::is_id(&t.id)) {
+        if matches!(mode, Mode::Ytm | Mode::Sc) && !self.current().is_some_and(|t| crate::spotify_native::is_id(&t.id)) {
             self.spotify.stop();
         }
         self.home = None;

@@ -11,7 +11,6 @@ nav-your-mixes = 你的混音
 login-youtube = 登入 YouTube Music
 login-lyrics = 驗證歌詞訪問
 login-failed = 登入視窗失敗：{ $error }
-login-spotify-failed = Spotify 登入視窗失敗：{ $error }
 backend-error = { $operation } 失敗：{ $error }
 backend-unexpected-reply = YouTube 未正確回應
 backend-offline = 無法連線到 YouTube Music。已下載的歌曲仍可播放，從音樂庫 › 下載。

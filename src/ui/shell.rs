@@ -93,6 +93,10 @@ fn page_mode(look: &crate::preset::Preset) -> crate::preset::BgMode {
     }
 }
 
+/// The gap between frames of the background while music plays: the whole window is drawn
+/// each frame, so a longer gap is less GPU. 66 ms (about 15 fps) was smoother but cost more.
+pub const BG_PLAY_GAP: std::time::Duration = std::time::Duration::from_millis(100);
+
 /// Whether the pages' background moves while music plays (static themes need no frames).
 pub fn pages_bg_moves(look: &crate::preset::Preset) -> bool {
     use crate::preset::BgMode;
@@ -720,7 +724,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
     let mixed = source == crate::soundcloud::Mode::All;
     if spotify || mixed {
         // Its own places.
-        let places = if mixed { super::tidemix::places(app) } else { super::spotify::places(app) };
+        let places: Vec<_> = if mixed { super::tidemix::places(app).into() } else { super::spotify::places(app).into() };
         for (i, (glyph, label, selected)) in places.into_iter().enumerate() {
             let mut hit = None;
             nav(ui, glyph, label, Page::Transfer, selected && (mixed || p == Page::Home), &mut hit);
@@ -981,7 +985,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
         // other, so the row stays there.
         let signed_in = match source {
             crate::soundcloud::Mode::Sc => app.sc_account.is_some() || t >= 0.5,
-            crate::soundcloud::Mode::Spotify => false,
+            crate::soundcloud::Mode::Spotify => super::spotify::signed_in(app),
             _ => app.logged_in,
         };
         if signed_in {
@@ -990,6 +994,21 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
             let name_at = pos2(rect.left() + 48.0, rect.center().y - 9.0);
             if source == crate::soundcloud::Mode::Sc {
                 app.sc_account_row(ui, face, resp, name_at, rect.width() - 56.0, a);
+            } else if source == crate::soundcloud::Mode::Spotify {
+                // Spotify's own account: the picture and name, to Settings' account like SoundCloud's.
+                let (name, avatar) = super::spotify::account(app, ui.ctx()).unwrap_or_else(|| ("Spotify".to_owned(), None));
+                if a > 0.0 {
+                    text_at(ui, name_at, &name, theme::semibold(13.0), theme::with_alpha(theme::text(), a), rect.width() - 56.0);
+                }
+                match avatar {
+                    Some(url) => widgets::paint_cover(ui, face, &[crate::model::Thumb { url, width: 300, height: 300 }], face.width() / 2.0, 1.0),
+                    None => widgets::icon_at(ui, face.center(), icon::CIRCLE_USER, 22.0, theme::text_dim()),
+                }
+                if widgets::named(resp, &name).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                    app.settings_tab = super::pages::SettingsTab::Account;
+                    app.settings_page = true;
+                    app.go(Page::Settings);
+                }
             } else {
                 if a > 0.0 {
                     let name = app.account_name.as_deref().unwrap_or(crate::tr!("nav-sign-in"));
@@ -2279,7 +2298,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
             }
             paint_cover(ui, art, &t.thumbs, thumb_r, 1.0);
         }
-        let from = if crate::spotify_player::is_id(&t.id) { crate::soundcloud::Mode::Spotify } else if crate::soundcloud::is_id(&t.id) { crate::soundcloud::Mode::Sc } else { crate::soundcloud::Mode::Ytm };
+        let from = if crate::spotify_native::is_id(&t.id) { crate::soundcloud::Mode::Spotify } else if crate::soundcloud::is_id(&t.id) { crate::soundcloud::Mode::Sc } else { crate::soundcloud::Mode::Ytm };
         super::selector::badge(ui.painter(), art.right_bottom() - vec2(2.0, 2.0), 9.0, from);
         if ah > 0.0 {
             ui.painter().rect_filled(art, thumb_r, theme::shade(0.45 * ah));

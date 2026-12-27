@@ -11,7 +11,6 @@ nav-your-mixes = مكساتك
 login-youtube = سجّل الدخول إلى YouTube Music
 login-lyrics = جارٍ التحقق من الوصول إلى الكلمات
 login-failed = فشلت نافذة تسجيل الدخول: { $error }
-login-spotify-failed = فشلت نافذة تسجيل الدخول Spotify: { $error }
 backend-error = فشل { $operation }: { $error }
 backend-unexpected-reply = لم يستجب YouTube بشكل صحيح
 backend-offline = تعذّر الوصول إلى YouTube Music. الأغاني المنزَّلة ما زالت تُشغَّل، من المكتبة › التنزيلات.

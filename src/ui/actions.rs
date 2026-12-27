@@ -253,8 +253,8 @@ impl App {
             }
             // Only Spotify's own list asks for it, and takes it there.
             Action::MoveInList(..) => {}
-            Action::Like(t, like) if crate::spotify_player::is_id(&t.id) => super::spotify::like(self, &t, like),
-            Action::Dislike(t) if crate::spotify_player::is_id(&t.id) => self.toast(crate::tr!("clients-no-like-dislike")),
+            Action::Like(t, like) if crate::spotify_native::is_id(&t.id) => super::spotify::like(self, &t, like),
+            Action::Dislike(t) if crate::spotify_native::is_id(&t.id) => self.toast(crate::tr!("clients-no-like-dislike")),
             Action::Like(t, false) => self.request_unlike(Unlike::Track(t)),
             Action::Like(t, true) => {
                 if !self.logged_in && !(crate::soundcloud::is_id(&t.id) && self.sc_account.is_some()) {
@@ -301,7 +301,7 @@ impl App {
                 self.rating(|id| id == video_id);
                 self.backend.request(Req::RemoveRating { video_id, was_disliked: true });
             }
-            Action::RemoveLike(track) if crate::spotify_player::is_id(&track.id) => super::spotify::like(self, &track, false),
+            Action::RemoveLike(track) if crate::spotify_native::is_id(&track.id) => super::spotify::like(self, &track, false),
             Action::RemoveLike(track) => self.request_unlike(Unlike::Rating(track)),
             Action::Share(target) => {
                 self.share_pending = Some(share_url(&target));
@@ -738,7 +738,7 @@ pub(super) fn shareable(target: &Target) -> bool {
 
 /// Songs that go to Spotify's playlists, none from elsewhere among them.
 pub(super) fn all_spotify(tracks: &[Track]) -> bool {
-    !tracks.is_empty() && tracks.iter().all(|t| crate::spotify_player::is_id(&t.id))
+    !tracks.is_empty() && tracks.iter().all(|t| crate::spotify_native::is_id(&t.id))
 }
 
 fn share_url(target: &Target) -> String {

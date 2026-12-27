@@ -11,7 +11,6 @@ nav-your-mixes = 내 믹스
 login-youtube = YouTube Music에 로그인하세요
 login-lyrics = 가사 접근 확인 중
 login-failed = 로그인 창 실패: { $error }
-login-spotify-failed = Spotify 로그인 창 실패: { $error }
 backend-error = { $operation } 실패: { $error }
 backend-unexpected-reply = YouTube가 제대로 응답하지 않았습니다.
 backend-offline = YouTube Music에 연결할 수 없습니다. 다운로드한 곡은 보관함 › 다운로드에서 계속 재생됩니다.

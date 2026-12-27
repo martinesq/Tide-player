@@ -11,7 +11,6 @@ nav-your-mixes = あなたのミックス
 login-youtube = YouTube Music にログイン
 login-lyrics = 歌詞へのアクセスを確認中
 login-failed = ログイン ウィンドウのエラー：{ $error }
-login-spotify-failed = Spotify のログイン ウィンドウのエラー：{ $error }
 backend-error = { $operation }のエラー：{ $error }
 backend-unexpected-reply = YouTube の応答が正しくありません
 backend-offline = YouTube Music に接続できません。ダウンロードした曲は ライブラリ › ダウンロード から再生できます。

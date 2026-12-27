@@ -132,7 +132,7 @@ impl App {
     fn left_playing(&self, mode: Mode) -> Option<String> {
         // Spotify's song sits in the queue of the client on show.
         if mode == Mode::Spotify {
-            return self.queue.current().filter(|t| crate::spotify_player::is_id(&t.id)).map(|t| t.title.clone());
+            return self.queue.current().filter(|t| crate::spotify_native::is_id(&t.id)).map(|t| t.title.clone());
         }
         let track = match mode == soundcloud::mode() {
             true => self.queue.current(),

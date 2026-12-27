@@ -11,7 +11,6 @@ nav-your-mixes = आपके मिश्रण
 login-youtube = YouTube Music में साइन इन करें
 login-lyrics = गीत के बोल की पहुंच का सत्यापन किया जा रहा है
 login-failed = साइन-इन विंडो विफल: { $error }
-login-spotify-failed = Spotify साइन-इन विंडो विफल: { $error }
 backend-error = { $operation } विफल: { $error }
 backend-unexpected-reply = YouTube ने ठीक से प्रतिक्रिया नहीं दी
 backend-offline = YouTube Music तक नहीं पहुँच पा रहे। डाउनलोड किए गाने चलते रहते हैं, लाइब्रेरी › डाउनलोड से।

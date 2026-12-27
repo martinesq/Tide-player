@@ -1,0 +1,22 @@
+{
+  "id": "tide-gruvbox",
+  "name": "Gruvbox",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Gruvbox colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#fabd2f",
+  "background": {
+    "mode": "solid",
+    "solid": "#1d2021"
+  },
+  "chrome": {
+    "bar_color": "#282828"
+  },
+  "app": {
+    "text_dim": "#c9baa0",
+    "menu_color": "#282828"
+  }
+}

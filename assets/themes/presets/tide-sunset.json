@@ -1,0 +1,22 @@
+{
+  "id": "tide-sunset",
+  "name": "Sunset",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Sunset colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#ff8a5c",
+  "background": {
+    "mode": "solid",
+    "solid": "#1a0e14"
+  },
+  "chrome": {
+    "bar_color": "#28141d"
+  },
+  "app": {
+    "text_dim": "#dab3ab",
+    "menu_color": "#28141d"
+  }
+}

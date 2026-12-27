@@ -1,0 +1,22 @@
+{
+  "id": "tide-synthwave",
+  "name": "Synthwave",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Synthwave colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#ff7edb",
+  "background": {
+    "mode": "solid",
+    "solid": "#150d26"
+  },
+  "chrome": {
+    "bar_color": "#241b3a"
+  },
+  "app": {
+    "text_dim": "#c0b3e0",
+    "menu_color": "#241b3a"
+  }
+}

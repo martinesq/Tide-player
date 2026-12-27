@@ -1,0 +1,22 @@
+{
+  "id": "tide-everforest",
+  "name": "Everforest",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Everforest colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#a7c080",
+  "background": {
+    "mode": "solid",
+    "solid": "#1e2326"
+  },
+  "chrome": {
+    "bar_color": "#2d353b"
+  },
+  "app": {
+    "text_dim": "#b5bfb0",
+    "menu_color": "#2d353b"
+  }
+}

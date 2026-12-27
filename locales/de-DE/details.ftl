@@ -11,7 +11,6 @@ nav-your-mixes = Deine Mixe
 login-youtube = Bei YouTube Music anmelden
 login-lyrics = Liedtextzugriff wird geprüft
 login-failed = Anmeldefenster fehlgeschlagen: { $error }
-login-spotify-failed = Spotify-Anmeldefenster fehlgeschlagen: { $error }
 backend-error = Fehler bei { $operation }: { $error }
 backend-unexpected-reply = Unerwartete Antwort von YouTube
 backend-offline = YouTube Music ist nicht erreichbar. Heruntergeladene Titel spielen weiter, unter Mediathek › Downloads.

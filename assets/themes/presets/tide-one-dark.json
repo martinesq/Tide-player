@@ -1,0 +1,22 @@
+{
+  "id": "tide-one-dark",
+  "name": "One Dark",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "One Dark colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#61afef",
+  "background": {
+    "mode": "solid",
+    "solid": "#1b1e23"
+  },
+  "chrome": {
+    "bar_color": "#282c34"
+  },
+  "app": {
+    "text_dim": "#b3bac6",
+    "menu_color": "#282c34"
+  }
+}

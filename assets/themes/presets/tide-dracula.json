@@ -1,0 +1,22 @@
+{
+  "id": "tide-dracula",
+  "name": "Dracula",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Dracula colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#bd93f9",
+  "background": {
+    "mode": "solid",
+    "solid": "#191a21"
+  },
+  "chrome": {
+    "bar_color": "#282a36"
+  },
+  "app": {
+    "text_dim": "#b9bfda",
+    "menu_color": "#282a36"
+  }
+}

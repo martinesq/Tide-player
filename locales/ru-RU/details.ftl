@@ -11,7 +11,6 @@ nav-your-mixes = Ваши миксы
 login-youtube = Войти в YouTube Music
 login-lyrics = Проверка доступа к текстам
 login-failed = Ошибка окна входа: { $error }
-login-spotify-failed = Ошибка окна входа в Spotify: { $error }
 backend-error = Ошибка ({ $operation }): { $error }
 backend-unexpected-reply = Неожиданный ответ от YouTube
 backend-offline = Не удаётся связаться с YouTube Music. Скачанные треки продолжают играть, из Медиатека › Загрузки.

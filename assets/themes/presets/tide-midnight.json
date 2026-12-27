@@ -1,0 +1,22 @@
+{
+  "id": "tide-midnight",
+  "name": "Midnight",
+  "creators": [
+    "Mystify",
+    "Angelydapeely56"
+  ],
+  "blurb": "Midnight colors from Mystify, in Tide's layout.",
+  "source": "Mystify (github.com/Angelydapeely56/Mystify, MIT): its color preset, ported to Tide.",
+  "accent": "#e8e8e8",
+  "background": {
+    "mode": "solid",
+    "solid": "#000000"
+  },
+  "chrome": {
+    "bar_color": "#0a0a0a"
+  },
+  "app": {
+    "text_dim": "#b0b0b0",
+    "menu_color": "#0a0a0a"
+  }
+}

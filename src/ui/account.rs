@@ -49,17 +49,29 @@ impl App {
         }
     }
 
+    /// Spotify's sign-in as Tide does it: its device page in the listener's browser, with the
+    /// code already filled in. No webview.
     pub(super) fn start_spotify_sign_in(&self, ctx: &egui::Context) {
         let xfer = self.transfer.clone();
         if xfer.signing_in.swap(true, Ordering::Relaxed) {
             return;
         }
         let (backend, ctx) = (self.backend.clone(), ctx.clone());
-        crate::login::spawn(crate::login::Site::Spotify, xfer.spotify_profile(), move |outcome| {
-            match outcome {
-                crate::login::Outcome::Cookie(c) => xfer.set_cookie(Some(c), &backend),
-                crate::login::Outcome::Cancelled => {}
-                crate::login::Outcome::Failed(e) => backend.report_error(crate::tr!("login-spotify-failed", error = e.as_str())),
+        std::thread::spawn(move || {
+            let signed = tokio::runtime::Runtime::new().map_err(anyhow::Error::from).and_then(|rt| {
+                // Every poll reports the code again: the page opens once, not in a new tab each time.
+                let opened = std::sync::atomic::AtomicBool::new(false);
+                rt.block_on(tide_core::login::await_device_login(tide_core::login::DEFAULT_SCOPES, |code, _| {
+                    if !opened.swap(true, Ordering::Relaxed) {
+                        ctx.open_url(egui::OpenUrl::new_tab(&code.verification_uri_complete));
+                    }
+                    ctx.request_repaint();
+                }))
+                .map_err(anyhow::Error::from)
+            });
+            match signed {
+                Ok(_) => xfer.spotify_signed_in(&backend),
+                Err(e) => log::warn!("spotify sign-in: {e:#}"),
             }
             xfer.signing_in.store(false, Ordering::Relaxed);
             ctx.request_repaint();

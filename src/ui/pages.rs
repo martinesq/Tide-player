@@ -1970,7 +1970,6 @@ pub(super) enum SettingsTab {
     Downloads,
     Shortcuts,
     Performance,
-    Plugins,
     Advanced,
     About,
 }
@@ -1994,13 +1993,12 @@ mod tab_icons {
     pub const KEYBOARD: &str = "M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z";
     pub const GAUGE: &str = "M12 14l4-4M3.34 19a10 10 0 1 1 17.32 0";
     pub const WRENCH: &str = "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z";
-    pub const PUZZLE: &str = "M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1-.474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L10.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1 .474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z";
     pub const INFO: &str ="M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M12 16v-4M12 8h.01";
 }
 
 impl SettingsTab {
     /// In the order they're listed.
-    pub(super) const ALL: [Self; 20] = [
+    pub(super) const ALL: [Self; 19] = [
         Self::Playback,
         Self::Sound,
         Self::Equalizer,
@@ -2018,7 +2016,6 @@ impl SettingsTab {
         Self::Downloads,
         Self::Shortcuts,
         Self::Performance,
-        Self::Plugins,
         Self::Advanced,
         Self::About,
     ];
@@ -2030,7 +2027,7 @@ impl SettingsTab {
             (tr!("settings-group-listening"), &[Playback, Sound, Equalizer, Lyrics, Videos, Content]),
             (tr!("settings-group-look"), &[Themes, Appearance, Mini, AppIcon]),
             (tr!("settings-group-accounts"), &[Account, Connections, Discord]),
-            (tr!("settings-group-app"), &[General, Performance, Downloads, Shortcuts, Plugins, Advanced, About]),
+            (tr!("settings-group-app"), &[General, Performance, Downloads, Shortcuts, Advanced, About]),
         ]
     }
 
@@ -2054,7 +2051,6 @@ impl SettingsTab {
             Self::Downloads => tr!("settings-downloads"),
             Self::Shortcuts => tr!("settings-keyboard-shortcuts"),
             Self::Performance => tr!("settings-performance"),
-            Self::Plugins => tr!("settings-plugins"),
             Self::Advanced => tr!("settings-advanced"),
             Self::About => tr!("settings-about"),
         }
@@ -2080,7 +2076,6 @@ impl SettingsTab {
             Self::Downloads => Glyph(icon::DOWNLOAD),
             Self::Shortcuts => Path(tab_icons::KEYBOARD),
             Self::Performance => Path(tab_icons::GAUGE),
-            Self::Plugins => Path(tab_icons::PUZZLE),
             Self::Advanced => Path(tab_icons::WRENCH),
             Self::About => Path(tab_icons::INFO),
         }
@@ -2456,7 +2451,6 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
             settings_shortcuts(ui);
         }
         SettingsTab::Performance => settings_performance(app, ui),
-        SettingsTab::Plugins => settings_plugins(app, ui),
         SettingsTab::Advanced =>{
             settings_advanced(app, ui);
             settings_section(ui, tr!("settings-network"), None, None, |ui| network(app, ui));
@@ -2578,8 +2572,26 @@ fn settings_account(app: &mut App, ui: &mut Ui) {
             app.sc_sign_out();
         }
     });
-    let busy = app.signing_in.load(Ordering::Relaxed);
     let (mut sign_in, mut sign_out) = (false, false);
+    settings_section(ui, "Spotify", None, None, |ui| {
+        let account = super::spotify::account(app, ui.ctx());
+        let signed = super::spotify::signed_in(app);
+        let name = account.map(|(name, _)| name);
+        setting_row(ui, name.as_deref().unwrap_or("Spotify"), None, |ui| {
+            if signed {
+                sign_out = pill(ui, tr!("settings-sign-out"), Some(icon::LOG_OUT), false).clicked();
+            } else {
+                sign_in = pill(ui, tr!("transfer-sign-in-spotify"), None, false).clicked();
+            }
+        });
+    });
+    if sign_in {
+        app.start_spotify_sign_in(ui.ctx());
+    }
+    if sign_out {
+        app.transfer.spotify_signed_out();
+    }
+    let busy = app.signing_in.load(Ordering::Relaxed);
     // Asked again now and then while Settings shows: a failed ask, or a channel made since.
     let now = ui.input(|i| i.time);
     if app.logged_in && app.channels_asked.is_none_or(|at| now - at > 60.0) {
@@ -3882,11 +3894,6 @@ fn settings_window(app: &mut App, ui: &mut Ui) {
 }
 
 /// Settings › Advanced: how the window's drawn, which takes a restart.
-/// Settings › Plugins: optional extras, each for one music source, off until switched on.
-fn settings_plugins(_app: &mut App, ui: &mut Ui) {
-    settings_section(ui, tr!("settings-plugins"), None, None, |_| {});
-}
-
 fn settings_advanced(app: &mut App, ui: &mut Ui) {
     settings_section(ui, tr!("settings-advanced"), None, None, |ui| {
         if cfg!(target_os = "linux") {

@@ -24,9 +24,4 @@ migrate-ask = ¿Traer los ajustes, las canciones fijadas y el historial de escuc
 migrate-failed = No se pudo leer nada del Tide anterior. Ciérralo y vuelve a abrir este para reintentarlo.
 settings-spotify-canvas = Spotify Canvas
 settings-spotify-canvas-desc = Con la sesión de Spotify iniciada, las canciones sin clip en Apple Music muestran su Canvas en Reproduciendo ahora. Se envían su título y artista a Spotify.
-settings-spotify-cookie = Cookie sp_dc de Spotify
-settings-spotify-cookie-desc = En lugar de la ventana de inicio de sesión, pega la cookie sp_dc de open.spotify.com.
-settings-spotify-cookie-save = Guardar
-settings-spotify-cookie-bad = Eso no es una cookie sp_dc.
 
-settings-plugins = Plugins

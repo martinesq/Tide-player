@@ -33,8 +33,6 @@ const SEARCHES: usize = 16;
 const PLAYLIST_MAX: usize = 5000;
 /// How often progress is written while searching or liking.
 const SAVE_EVERY: Duration = Duration::from_secs(5);
-/// The credential the Spotify sign-in (`sp_dc` cookie) is saved under.
-pub(crate) const VAULT: &str = "spotify sp_dc";
 
 /// How a song came out of the search.
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -185,7 +183,7 @@ pub enum Account {
     Unknown,
     SignedOut,
     Loading,
-    SignedIn { name: String, library: Vec<spotify::Entry> },
+    SignedIn { name: String, avatar: Option<String>, library: Vec<spotify::Entry> },
     Failed(String),
 }
 
@@ -244,7 +242,7 @@ impl Transfer {
     pub fn new(data_dir: &Path, wake: Arc<dyn Fn() + Send + Sync>) -> Arc<Self> {
         let this = Arc::new(Self {
             job: Mutex::new(None),
-            account: Mutex::new(if crate::vault::get(VAULT, data_dir).is_some() { Account::Unknown } else { Account::SignedOut }),
+            account: Mutex::new(if spotify::signed_in() { Account::Unknown } else { Account::SignedOut }),
             lookup: Mutex::new(None),
             resumable: Mutex::new(None),
             signing_in: AtomicBool::new(false),
@@ -284,46 +282,37 @@ impl Transfer {
         self.job.lock().unwrap().as_ref().is_some_and(|j| j.phase.running())
     }
 
-    /// Sign the Spotify side in or out; `None` signs out.
-    pub fn set_cookie(self: &Arc<Self>, sp_dc: Option<String>, rt: &crate::backend::Backend) {
-        match sp_dc {
-            Some(c) => {
-                if let Err(e) = crate::vault::set(VAULT, &self.data_dir, c.as_bytes()) {
-                    *self.account.lock().unwrap() = Account::Failed(crate::tr!("transfer-error-save-sign-in", error = e.to_string()));
-                    return;
-                }
-                self.load_account(rt);
-            }
-            None => {
-                self.account_gen.fetch_add(1, Ordering::Relaxed);
-                crate::vault::delete(VAULT, &self.data_dir);
-                crate::login::forget(&self.spotify_profile());
-                *self.account.lock().unwrap() = Account::SignedOut;
-            }
+    /// Spotify is signed in (its session is saved): reads the account.
+    /// Changes each time the account is read or dropped: what was loaded for the last one is stale.
+    pub fn account_generation(&self) -> u64 {
+        self.account_gen.load(Ordering::Relaxed)
+    }
+
+    pub fn spotify_signed_in(self: &Arc<Self>, rt: &crate::backend::Backend) {
+        self.load_account(rt);
+    }
+
+    /// Signs Spotify out: its saved session goes, and the account with it.
+    pub fn spotify_signed_out(&self) {
+        self.account_gen.fetch_add(1, Ordering::Relaxed);
+        if let Err(e) = tide_core::login::logout() {
+            log::warn!("spotify sign-out: {e}");
         }
-    }
-
-    /// Where the Spotify sign-in window keeps its browser profile.
-    pub fn spotify_profile(&self) -> PathBuf {
-        self.data_dir.join("webview-spotify")
-    }
-
-    fn cookie(&self) -> Option<String> {
-        crate::vault::get(VAULT, &self.data_dir).and_then(|b| String::from_utf8(b).ok())
+        *self.account.lock().unwrap() = Account::SignedOut;
     }
 
     /// Read the signed-in Spotify account and its playlists.
     pub fn load_account(self: &Arc<Self>, rt: &crate::backend::Backend) {
-        let Some(cookie) = self.cookie() else {
+        if !spotify::signed_in() {
             *self.account.lock().unwrap() = Account::SignedOut;
             return;
-        };
+        }
         *self.account.lock().unwrap() = Account::Loading;
         let generation = self.account_gen.fetch_add(1, Ordering::Relaxed) + 1;
         let this = self.clone();
         rt.spawn(async move {
             let res = async {
-                let client = spotify::Client::connect(Some(&cookie), &this.data_dir).await?;
+                let client = spotify::Client::connect(&this.data_dir).await?;
                 client.account().await
             }
             .await;
@@ -332,11 +321,7 @@ impl Transfer {
                 return; // signed out or in again meanwhile
             }
             *account = match res {
-                Ok(a) => Account::SignedIn { name: a.name, library: a.library },
-                Err(e) if e.is::<spotify::SignedOut>() => {
-                    crate::vault::delete(VAULT, &this.data_dir);
-                    Account::Failed(e.to_string())
-                }
+                Ok(a) => Account::SignedIn { name: a.name, avatar: a.avatar, library: a.library },
                 Err(e) => {
                     log::warn!("spotify account: {e:#}");
                     Account::Failed(crate::tr!("transfer-error-read-library", error = e.to_string()))
@@ -380,7 +365,7 @@ impl Transfer {
         rt.spawn(async move {
             let res = async {
                 let Source::Playlist(id) = Source::parse(&link)? else { unreachable!() };
-                let client = spotify::Client::connect(this.cookie().as_deref(), &this.data_dir).await?;
+                let client = spotify::Client::connect(&this.data_dir).await?;
                 client.playlist_info(&id).await
             }
             .await
@@ -641,9 +626,7 @@ impl Transfer {
             }),
             None => {
                 let t = Instant::now();
-                let cookie = self.cookie();
-                anyhow::ensure!(cookie.is_some() || source != Source::Liked, crate::tr!("transfer-error-liked-signed-out"));
-                let client = spotify::Client::connect(cookie.as_deref(), &self.data_dir).await?;
+                let client = spotify::Client::connect(&self.data_dir).await?;
                 let progress = |done: usize, total: usize| {
                     self.with_job(|j| j.read = (done, total));
                     self.wake();
@@ -651,6 +634,7 @@ impl Transfer {
                 let playlist = match &source {
                     Source::Playlist(id) => client.playlist(id, progress).await?,
                     Source::Liked => client.liked(progress).await?,
+                    Source::Artist(_) => anyhow::bail!("artists aren't transferred"),
                 };
                 let mut playlist = playlist;
                 // Dev hook: YTM_TRANSFER_LIMIT=<n> keeps the first n songs.

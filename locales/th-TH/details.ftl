@@ -11,7 +11,6 @@ nav-your-mixes = มิกซ์ของคุณ
 login-youtube = ลงชื่อเข้าใช้ YouTube Music
 login-lyrics = กำลังตรวจสอบการเข้าถึงเนื้อเพลง
 login-failed = หน้าต่างลงชื่อเข้าใช้ล้มเหลว: { $error }
-login-spotify-failed = หน้าต่างลงชื่อเข้าใช้ Spotify ล้มเหลว: { $error }
 backend-error = { $operation } ล้มเหลว: { $error }
 backend-unexpected-reply = YouTube ไม่ตอบสนองอย่างถูกต้อง
 backend-offline = ติดต่อ YouTube Music ไม่ได้ เพลงที่ดาวน์โหลดไว้ยังเล่นได้ จาก คลังเพลง › ดาวน์โหลด
