@@ -6705,7 +6705,7 @@ version = "0.7.1"
 
 [[package]]
 name = "tide-rust"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

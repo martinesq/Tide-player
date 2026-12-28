@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 /// as "Listening to <name>" in the profile card.
 const CLIENT_ID: &str = "1531666622312353803";
 
-/// That application's name, unless the listener gives another.
-pub const APP_NAME: &str = "Youtube Music";
+/// The name shown, unless the listener gives another. Always sent: the application's own is "Orchard".
+pub const APP_NAME: &str = "Tide";
 
 /// tide-rust's icon, from its website: the example song's artwork in Settings' preview.
 pub const ICON: &str = "https://raw.githubusercontent.com/martinesq/Tide-player/main/assets/icon/icon.png";
@@ -429,9 +429,7 @@ fn activity(c: &Card) -> Activity<'_> {
         Status::Line1 => StatusDisplayType::Details,
         Status::Line2 => StatusDisplayType::State,
     });
-    if let Some(name) = &c.name {
-        a = a.name(field(name));
-    }
+    a = a.name(field(c.name()));
     if let Some(l) = &c.lines[0] {
         a = a.details(field(&l.text));
         if let Some(u) = &l.url {
