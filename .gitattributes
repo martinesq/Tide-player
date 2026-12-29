@@ -2,3 +2,11 @@
 *.ftl linguist-detectable=false
 assets/ejs/** linguist-vendored
 vendor/** linguist-vendored
+# hls.js, a library
+assets/drm/hls.mjs linguist-vendored
+# Data, and the small web pages the app shows
+*.inc linguist-detectable=false
+*.py linguist-detectable=false
+*.js linguist-detectable=false
+*.html linguist-detectable=false
+*.css linguist-detectable=false
