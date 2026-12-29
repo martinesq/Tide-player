@@ -1028,7 +1028,7 @@ mod frame {
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::Controls::MARGINS;
     use windows::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT, TrackMouseEvent};
-    use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
+    use windows::Win32::UI::Shell::{ABM_GETSTATE, ABS_AUTOHIDE, APPBARDATA, DefSubclassProc, SHAppBarMessage, SetWindowSubclass};
     use windows::Win32::UI::WindowsAndMessaging::{
         GWL_STYLE, GetClientRect, GetWindowLongW, GetWindowRect, HTMAXBUTTON, IsZoomed, MINMAXINFO, NCCALCSIZE_PARAMS, STYLESTRUCT, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
         SWP_NOZORDER, SetWindowLongW, SetWindowPos, WM_GETMINMAXINFO, WM_MOUSEMOVE, WM_NCACTIVATE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCLBUTTONUP,
@@ -1185,7 +1185,7 @@ mod frame {
 
     /// The reserved row is outside egui's clear. Black lets DWM show the material there.
     fn clear_edge(hwnd: HWND) {
-        if !crate::backdrop::shows() {
+        if !crate::backdrop::shows() && !taskbar_auto_hides() {
             return;
         }
         // SAFETY: the app's own window; the rectangles are ours, and the DC is released.
@@ -1270,12 +1270,13 @@ mod frame {
             // it straight to the screen: no blending, so a window material turns black. A
             // pixel short of that keeps it composited (Chromium does the same).
             if IsZoomed(hwnd).as_bool() {
-                if crate::backdrop::active() != crate::backdrop::Backdrop::None {
+                let fills = fills_monitor(&params.rgrc[0]);
+                // Nor does an auto-hidden taskbar come up over a window that fills the monitor.
+                if crate::backdrop::active() != crate::backdrop::Backdrop::None || (fills && taskbar_auto_hides()) {
                     params.rgrc[0].bottom -= 1;
-                } else if fills_monitor(&params.rgrc[0]) {
-                    // Exactly its monitor's size (maximized with the taskbar auto-hiding),
-                    // it's taken for exclusive full screen by some drivers: AMD's OpenGL
-                    // keeps some 80 MB more for it from then on. A pixel past the screen's
+                } else if fills {
+                    // Exactly its monitor's size (one without a taskbar), it's taken for
+                    // exclusive full screen by some drivers: AMD's OpenGL keeps some 80 MB more for it from then on. A pixel past the screen's
                     // edge it isn't, and, unlike a pixel short, nothing shows.
                     params.rgrc[0].bottom += 1;
                 }
@@ -1329,6 +1330,12 @@ mod frame {
         } else {
             (pos.x, pos.y, pos.cx, pos.cy) = (w.left, w.top, cx, cy);
         }
+    }
+
+    fn taskbar_auto_hides() -> bool {
+        let mut data = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, ..Default::default() };
+        // SAFETY: `data` is ours and sized; it only asks for the taskbar's state.
+        unsafe { SHAppBarMessage(ABM_GETSTATE, &mut data) as u32 & ABS_AUTOHIDE != 0 }
     }
 
     /// Whether `r` covers all of the monitor it's on: the one it's going to, while the
