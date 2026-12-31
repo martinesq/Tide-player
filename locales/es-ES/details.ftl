@@ -31,3 +31,7 @@ backend-channel-not-saved = No se pudo guardar la elección de canal
 status-another-channel = otro canal
 audio-no-device = Ningún dispositivo de salida de audio
 audio-seek-failed = No se pudo cambiar la posición: { $error }
+backend-proxy-region = YouTube Music no está disponible desde donde se conecta tu proxy. Probá otro proxy o servidor (Ajustes › Red)
+backend-signed-out = YouTube Music cerró la sesión de esta vez; iniciá sesión de nuevo
+backend-http-status = YouTube Music respondió HTTP { $status }
+backend-http-status-message = YouTube Music respondió HTTP { $status }: { $message }

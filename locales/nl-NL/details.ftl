@@ -31,3 +31,7 @@ backend-channel-not-saved = De kanaalkeuze kon niet worden opgeslagen
 status-another-channel = een ander kanaal
 audio-no-device = Geen audio-uitvoerapparaat
 audio-seek-failed = Spoelen mislukt: { $error }
+backend-proxy-region = YouTube Music is niet beschikbaar vanaf de plek waar je proxy verbinding maakt. Probeer een andere proxy of server (Instellingen › Netwerk)
+backend-signed-out = YouTube Music heeft deze sessie uitgelogd; log opnieuw in
+backend-http-status = YouTube Music antwoordde met HTTP { $status }
+backend-http-status-message = YouTube Music antwoordde met HTTP { $status }: { $message }

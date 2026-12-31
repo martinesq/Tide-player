@@ -49,3 +49,6 @@ recognize-play = 再生
 recognize-playlist = プレイリストに追加
 recognize-cancel = キャンセル
 recognize-dismiss = 閉じる
+cast-refused = 再生を開始しません（ステレオペアやグループに含まれている場合は、代わりにそちらを選んでください）
+cast-unreachable = このコンピューターに接続できませんでした（ファイアウォールがブロックしている可能性があります）
+cast-lost = Chromecast スピーカーとの接続が切れました

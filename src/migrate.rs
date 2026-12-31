@@ -113,7 +113,7 @@ impl Old {
 fn chromium_string(b: &[u8]) -> Option<String> {
     let (&kind, rest) = b.split_first()?;
     match kind {
-        0 => Some(String::from_utf16_lossy(&rest.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<_>>())),
+        0 => Some(String::from_utf16_lossy(&rest.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect::<Vec<_>>())),
         1 => Some(rest.iter().map(|&b| b as char).collect()),
         _ => None,
     }
@@ -339,7 +339,7 @@ fn plays(old: &Old) -> Vec<Play> {
         .into_iter()
         .flatten()
         .filter_map(|e| {
-            Some(Play { at: e["playedAt"].as_u64()? / 1000, secs: e["listenedSeconds"].as_f64().unwrap_or(0.0).round() as u32, track: track(&e["track"])? })
+            Some(Play { at: e["playedAt"].as_u64()? / 1000, secs: e["listenedSeconds"].as_f64().unwrap_or(0.0).round() as u32, measured: false, track: track(&e["track"])? })
         })
         .collect()
 }
@@ -359,7 +359,7 @@ fn track(v: &Value) -> Option<Track> {
         .collect();
     let artists = if artists.is_empty() { text("artist").map(|name| Link { name: name.to_owned(), id: None }).into_iter().collect() } else { artists };
     // "3:25", when the seconds aren't given.
-    let clock = || text("duration")?.split(':').try_fold(0u32, |all, part| Some(all.checked_mul(60)?.checked_add(part.trim().parse().ok()?)?));
+    let clock = || text("duration")?.split(':').try_fold(0u32, |all, part| all.checked_mul(60)?.checked_add(part.trim().parse().ok()?));
     let thumbs = text("thumbnail").map(|url| {
         // A video's frame is 4:3 or 16:9 by its name; covers are square.
         let (width, height) = match url.contains("i.ytimg.com") {

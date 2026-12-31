@@ -61,3 +61,19 @@ player-sleep-timer = Таймер сну
 player-sleep-off = Вимк.
 player-sleep-minutes = { $minutes } хв
 player-sleep-song-end = Кінець треку
+player-song-explicit = { $title }, з нецензурною лексикою
+player-related = Схожі
+player-loading-related = Завантаження схожих…
+player-no-related = Для цієї пісні нічого схожого немає
+player-related-load-failed = Не вдалося завантажити схожу музику
+player-lyrics-original-retimed = Синхронізовано з оригіналу
+player-lyrics-written-by = Текст: { $name }
+player-lyrics-written-by-several = Текст: { $names } і { $last }
+player-speed-pitch-details = { $name } · { $details }
+player-pitch-semitones = { $count ->
+    [one] { $pitch } напівтон
+    [few] { $pitch } напівтони
+    [many] { $pitch } напівтонів
+    *[other] { $pitch } напівтона
+}
+player-reverb-amount = Реверберація { $percent }%

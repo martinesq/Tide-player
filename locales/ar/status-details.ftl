@@ -71,3 +71,5 @@ discord-view-album = عرض الألبوم
 status-kept-downloaded = يبقى منزَّلاً: الأغاني التي تُضاف إلى قائمة التشغيل هذه تُنزَّل أيضاً
 status-not-kept-downloaded = لم يعد يبقى منزَّلاً. الأغاني المنزَّلة من قبل تبقى
 status-resumed-at = المتابعة من حيث توقفت، عند { $time }
+status-upload-duplicate = { $name } (موجودة بالفعل في عمليات الرفع الخاصة بك)
+status-picture-unreadable = تعذّرت قراءة هذه الصورة. جرّب JPEG أو PNG أو WebP.

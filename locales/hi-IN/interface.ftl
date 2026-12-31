@@ -88,3 +88,7 @@ ui-custom-order = कस्टम ऑर्डर
 ui-newest-first = सबसे नया सबसे पहले
 ui-oldest-first = सबसे पुराना प्रथम
 ui-recent = हाल का
+ui-loop-start = यहाँ से लूप शुरू करें
+ui-loop-end = यहाँ लूप समाप्त करें
+ui-loop-stop = लूप रोकें
+ui-song-info = गाने की जानकारी

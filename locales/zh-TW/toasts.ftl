@@ -49,3 +49,6 @@ recognize-play = 播放
 recognize-playlist = 新增至播放列表
 recognize-cancel = 取消
 recognize-dismiss = 關閉
+cast-refused = 不開始播放（如果它屬於立體聲配對或群組，請改選該配對或群組）
+cast-unreachable = 無法連線到此電腦（防火牆可能阻擋了連線）
+cast-lost = 與 Chromecast 喇叭的連線已中斷

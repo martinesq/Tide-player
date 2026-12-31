@@ -88,3 +88,7 @@ ui-custom-order = Özel sipariş
 ui-newest-first = Önce en yeni
 ui-oldest-first = Önce en eski
 ui-recent = En Son
+ui-loop-start = Döngüyü buradan başlat
+ui-loop-end = Döngüyü buraya bitir
+ui-loop-stop = Döngüyü durdur
+ui-song-info = Şarkı bilgisi

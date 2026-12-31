@@ -36,6 +36,7 @@ mod playback;
 mod queue;
 mod ratings;
 mod responses;
+mod replay;
 mod resume;
 mod row_drag;
 mod seek_wheel;
@@ -796,9 +797,13 @@ pub struct App {
     trim_on: bool,
     trim_secs: u32,
     /// The playback (`generation`) Replay has already counted.
-    replay_done: Option<u64>,
+    replay_heard: integrations::Heard,
     /// The period the Replay page shows, in days (`None`: all time).
     replay_days: Option<u64>,
+    /// The Replay story's scene, from 0, how long it has run, and when it was last drawn.
+    recap_scene: usize,
+    recap_secs: f32,
+    recap_seen: f64,
     sc_account: Option<crate::soundcloud::Account>,
     /// Which client selector is on (see `selector`), and Spotify's screen.
     selector_style: u8,
@@ -1368,8 +1373,11 @@ impl App {
             classic_titlebar: get("classic_titlebar").is_some_and(|v| v == "1"),
             trim_on: get("trim").is_some_and(|v| v == "1"),
             trim_secs: get("trim_secs").and_then(|v| v.parse().ok()).unwrap_or(crate::memtrim::DEFAULT_SECS),
-            replay_done: None,
+            replay_heard: integrations::Heard::default(),
             replay_days: Some(30),
+            recap_scene: 0,
+            recap_secs: 0.0,
+            recap_seen: 0.0,
             sc_account: None,
             selector_style: get("client_selector").and_then(|v| v.parse::<u8>().ok()).unwrap_or(1).min(1),
             spotify: Default::default(),
@@ -2798,6 +2806,7 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
+        self.replay_heard.keep();
         self.settle_now();
         if let (Some(bg), Some(gl)) = (&self.bg, gl) {
             bg.destroy(gl);

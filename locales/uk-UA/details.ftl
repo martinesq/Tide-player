@@ -31,3 +31,7 @@ backend-channel-not-saved = Не вдалося зберегти вибір ка
 status-another-channel = інший канал
 audio-no-device = Немає пристрою виведення звуку
 audio-seek-failed = Не вдалося перемотати: { $error }
+backend-proxy-region = YouTube Music недоступний там, де підключається ваш проксі. Спробуйте інший проксі або сервер (Налаштування › Мережа)
+backend-signed-out = YouTube Music завершив цей сеанс; увійдіть знову
+backend-http-status = YouTube Music відповів HTTP { $status }
+backend-http-status-message = YouTube Music відповів HTTP { $status }: { $message }

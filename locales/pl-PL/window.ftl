@@ -51,3 +51,9 @@ palette-actions = Działania
 palette-title = Paleta poleceń
 palette-search = Szukaj stron, ustawień, playlist i działań
 palette-search-for = Szukaj „{ $query }”
+window-more-changes = { $count ->
+    [one] + jeszcze { $count } zmiana
+    [few] + jeszcze { $count } zmiany
+    [many] + jeszcze { $count } zmian
+    *[other] + jeszcze { $count } zmiany
+}

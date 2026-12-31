@@ -43,3 +43,5 @@ discord-view-album = 앨범 보기
 status-kept-downloaded = 다운로드 유지: 이 재생목록에 추가되는 곡도 다운로드됩니다
 status-not-kept-downloaded = 더 이상 다운로드를 유지하지 않습니다. 이미 받은 곡은 남습니다
 status-resumed-at = 멈춘 곳, { $time }부터 이어서
+status-upload-duplicate = { $name } (이미 업로드한 항목에 있음)
+status-picture-unreadable = 이미지를 읽을 수 없습니다. JPEG, PNG 또는 WebP를 시도하세요.

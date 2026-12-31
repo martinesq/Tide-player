@@ -48,3 +48,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = 仍然添加
 dialog-skip-duplicates = 跳过重复
+dialog-search-playlists = 搜索您的播放列表
+dialog-no-credits = YouTube Music 没有此项的署名信息。只有歌曲有署名信息，视频没有。
+dialog-credits-failed = 无法加载署名信息。
+dialog-picture = 图片
+dialog-change-picture = 更换图片
+dialog-remove-picture = 移除

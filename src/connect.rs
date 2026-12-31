@@ -30,6 +30,9 @@ use tokio_tungstenite::tungstenite::protocol::{Role, WebSocketConfig};
 
 use crate::model::Track;
 
+/// A new connection's id, its session id and the receiver of its packets.
+type Opened = (u64, String, Arc<tokio::sync::Mutex<mpsc::Receiver<String>>>);
+
 pub const PORT: u16 = 32145;
 const PROTOCOL: i64 = 3;
 const PAIRING_TTL: Duration = Duration::from_secs(10 * 60);
@@ -373,7 +376,7 @@ impl Hub {
 
     /// A new connection's id, its session id and its packets to send, or `None` when
     /// there are too many.
-    fn open(&self, ip: IpAddr, polling: bool) -> Option<(u64, String, Arc<tokio::sync::Mutex<mpsc::Receiver<String>>>)> {
+    fn open(&self, ip: IpAddr, polling: bool) -> Option<Opened> {
         let mut s = self.state();
         // Stopped meanwhile.
         s.address?;
@@ -1147,7 +1150,7 @@ mod tests {
 
         let base = "/socket.io/?EIO=4&transport=polling";
         let opened = http(address, &format!("GET {base}"), "");
-        let packet: Value = serde_json::from_str(&opened.split_once("\r\n\r\n0").unwrap().1).unwrap();
+        let packet: Value = serde_json::from_str(opened.split_once("\r\n\r\n0").unwrap().1).unwrap();
         let session = format!("{base}&sid={}", packet["sid"].as_str().unwrap());
         let body = |answer: String| answer.split_once("\r\n\r\n").unwrap().1.to_owned();
         assert_eq!(body(http(address, &format!("POST {session}"), "40")), "ok");

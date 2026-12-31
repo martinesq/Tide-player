@@ -123,3 +123,27 @@ transfer-progress-searching = Pesquisadas
 transfer-reviewing-doubtful = a rever casos incertos
 transfer-review-picked = Selecionada
 transfer-review-kept = Mantida
+transfer-liked-songs = Músicas com gosto
+transfer-step-what = O que copiar
+transfer-step-where = Para onde devem ir?
+transfer-step-new-playlist = Nova lista de reprodução do YouTube Music
+transfer-checking-liked = a verificar as músicas com gosto no Music
+transfer-waiting-for-likes = a aguardar que os gostos alterados na app terminem
+transfer-error-read-library = Não foi possível ler a sua biblioteca do Spotify: { $error }
+transfer-error-progress-saved = { $error }. O seu progresso está guardado; tente novamente para continuar onde parou.
+transfer-error-account-changed = Parado: a conta ou o canal do YouTube Music mudou
+transfer-error-not-searched = { $count ->
+    [one] { $count } música não pôde ser pesquisada (sem ligação, ou o YouTube Music está a limitar os pedidos)
+    *[other] { $count } músicas não puderam ser pesquisadas (sem ligação, ou o YouTube Music está a limitar os pedidos)
+}
+transfer-error-none-found = Nenhuma das músicas foi encontrada no YouTube Music
+transfer-error-signed-out = O YouTube Music terminou a sua sessão; inicie sessão novamente e tente outra vez
+transfer-error-create = Falhou a criação da lista de reprodução
+transfer-error-add = Falhou a adição de músicas à lista de reprodução
+transfer-error-read-liked = Falhou a leitura das suas músicas com gosto
+transfer-error-not-answering = Falhou o gosto nas músicas: o YouTube Music deixou de responder
+transfer-error-like = Falhou o gosto nas músicas
+transfer-error-not-spotify-link = Isto não é uma ligação de open.spotify.com
+transfer-error-not-playlist-link = Isto não é uma ligação de lista de reprodução
+transfer-error-not-spotify-playlist = Isto não é uma ligação de lista de reprodução do Spotify
+transfer-error-library-sign-in = O Spotify não devolveu a sua biblioteca; inicie sessão no Spotify novamente

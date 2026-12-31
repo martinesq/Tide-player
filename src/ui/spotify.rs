@@ -19,6 +19,9 @@ use crate::theme::{self, icon};
 use crate::transfer::Account;
 use crate::transfer::spotify::{Card, Client, Found, Shelf, Source, Track};
 
+/// The answers Spotify has given to the account changes sent, each with why it refused.
+type Answers = Arc<Mutex<Vec<(Edit, Option<String>)>>>;
+
 #[derive(Default)]
 pub struct Spotify {
     /// The account generation the loads above were asked under (see `Transfer::account_generation`).
@@ -52,7 +55,7 @@ pub struct Spotify {
     /// Changes to the account asked for, not yet sent.
     asked: Vec<Edit>,
     /// Those Spotify has answered, with why it refused.
-    done: Arc<Mutex<Vec<(Edit, Option<String>)>>>,
+    done: Answers,
     /// Songs liked or unliked here: the player's page may not know yet.
     told: HashSet<String>,
     /// The song before faded out, so this one fades in.

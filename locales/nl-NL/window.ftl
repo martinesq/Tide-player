@@ -51,3 +51,7 @@ palette-actions = Acties
 palette-title = Opdrachtenpalet
 palette-search = Zoek pagina’s, instellingen, afspeellijsten en acties
 palette-search-for = Zoek naar ‘{ $query }’
+window-more-changes = { $count ->
+    [one] + { $count } wijziging meer
+    *[other] + { $count } wijzigingen meer
+}

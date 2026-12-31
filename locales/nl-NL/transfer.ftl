@@ -123,3 +123,27 @@ transfer-progress-searching = Gezocht
 transfer-reviewing-doubtful = twijfelgevallen controleren
 transfer-review-picked = Gekozen
 transfer-review-kept = Behouden
+transfer-liked-songs = Gelikete nummers
+transfer-step-what = Wat kopiëren
+transfer-step-where = Waar moeten ze heen?
+transfer-step-new-playlist = Nieuwe YouTube Music-afspeellijst
+transfer-checking-liked = gelikete nummers in Music controleren
+transfer-waiting-for-likes = wachten tot de likes die in de app worden gewijzigd klaar zijn
+transfer-error-read-library = Je Spotify-bibliotheek kon niet worden gelezen: { $error }
+transfer-error-progress-saved = { $error }. Je voortgang is bewaard; probeer het opnieuw om verder te gaan waar het stopte.
+transfer-error-account-changed = Gestopt: het YouTube Music-account of -kanaal is gewijzigd
+transfer-error-not-searched = { $count ->
+    [one] { $count } nummer kon niet worden gezocht (geen verbinding, of YouTube Music beperkt de verzoeken)
+    *[other] { $count } nummers konden niet worden gezocht (geen verbinding, of YouTube Music beperkt de verzoeken)
+}
+transfer-error-none-found = Geen van de nummers is gevonden op YouTube Music
+transfer-error-signed-out = YouTube Music heeft je uitgelogd; log opnieuw in en probeer het opnieuw
+transfer-error-create = Het maken van de afspeellijst is mislukt
+transfer-error-add = Nummers toevoegen aan de afspeellijst is mislukt
+transfer-error-read-liked = Je gelikete nummers lezen is mislukt
+transfer-error-not-answering = Nummers liken is mislukt: YouTube Music reageert niet meer
+transfer-error-like = Nummers liken is mislukt
+transfer-error-not-spotify-link = Dat is geen open.spotify.com-link
+transfer-error-not-playlist-link = Dat is geen afspeellijstlink
+transfer-error-not-spotify-playlist = Dat is geen Spotify-afspeellijstlink
+transfer-error-library-sign-in = Spotify gaf je bibliotheek niet terug; log opnieuw in bij Spotify

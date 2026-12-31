@@ -43,3 +43,5 @@ discord-view-album = ดูอัลบั้ม
 status-kept-downloaded = คงไว้ที่ดาวน์โหลด: เพลงที่เพิ่มในเพลย์ลิสต์นี้จะถูกดาวน์โหลดด้วย
 status-not-kept-downloaded = ไม่คงไว้ที่ดาวน์โหลดแล้ว เพลงที่ดาวน์โหลดไว้ยังอยู่
 status-resumed-at = เล่นต่อจากที่ค้างไว้ ที่ { $time }
+status-upload-duplicate = { $name } (มีอยู่ในการอัปโหลดของคุณแล้ว)
+status-picture-unreadable = อ่านรูปภาพนั้นไม่ได้ ลอง JPEG, PNG หรือ WebP

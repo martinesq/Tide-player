@@ -23,7 +23,7 @@ impl Default for Tap {
 impl Tap {
     pub fn requested(&self) -> bool {
         self.lease
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
             .is_ok()
     }
     pub fn push(&self, frame: &[f32]) {

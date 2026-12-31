@@ -3342,52 +3342,42 @@ fn pins(app: &mut App, ui: &mut Ui, now: f64) {
 /// Tide's Replay: what was played on this computer over a period.
 fn replay(app: &mut App, ui: &mut Ui, now: f64) {
     let s = crate::tidelib::summary(app.replay_days);
-    let songs: Vec<Track> = s.tracks.iter().map(|(t, _)| t.clone()).collect();
     ui.horizontal(|ui| {
-        for (label, days) in [(tr!("tide-30-days"), Some(30)), (tr!("tide-7-days"), Some(7)), (tr!("tide-all-time"), None)] {
-            if widgets::pill(ui, label, None, app.replay_days == days).clicked() {
+        for (label, days) in [(tr!("tide-7-days"), Some(7)), (tr!("tide-30-days"), Some(30)), (tr!("tide-all-time"), None)] {
+            if chip(ui, label, app.replay_days == days).clicked() && app.replay_days != days {
                 app.replay_days = days;
+                (app.recap_scene, app.recap_secs) = (0, 0.0);
             }
         }
         ui.add_space(16.0);
-        if !songs.is_empty() && widgets::pill(ui, tr!("tide-play-top"), Some(icon::PLAY), false).clicked() {
-            app.play_list(songs.clone(), 0);
-        }
-        if s.plays > 0 && widgets::pill(ui, tr!("tide-clear"), Some(icon::TRASH_2), false).clicked() {
+        if s.plays > 0 && pill(ui, tr!("tide-clear"), Some(icon::TRASH_2), false).clicked() {
             crate::tidelib::clear_plays();
         }
     });
-    ui.add_space(12.0);
-    let minutes = (s.seconds + 30) / 60;
-    let time = if minutes < 60 { format!("{minutes}m") } else { format!("{}h {}m", minutes / 60, minutes % 60) };
-    let stats = [(tr!("tide-listens"), s.plays.to_string()), (tr!("tide-time"), time), (tr!("tide-tracks"), s.tracks.len().to_string()), (tr!("nav-artists"), s.artists.len().to_string()), (tr!("tide-days"), s.days.to_string())];
-    ui.horizontal(|ui| {
+    ui.add_space(14.0);
+    if s.tracks.is_empty() {
+        ui.label(RichText::new(tr!("tide-replay-empty")).color(theme::text_dim()));
+        return;
+    }
+    super::replay::story(app, ui, &s, now);
+    ui.add_space(22.0);
+    let stats = [(tr!("tide-listens"), s.plays.to_string()), (tr!("tide-time"), super::replay::duration(s.seconds)), (tr!("tide-tracks"), s.tracks.len().to_string()), (tr!("nav-artists"), s.artists.len().to_string()), (tr!("tide-days"), s.days.to_string())];
+    ui.horizontal_wrapped(|ui| {
         for (label, value) in stats {
             ui.vertical(|ui| {
-                ui.label(RichText::new(label).font(theme::regular(12.0)).color(theme::text_dim()));
                 ui.label(RichText::new(value).font(theme::bold(24.0)).color(theme::text()));
+                ui.label(RichText::new(label).font(theme::regular(13.0)).color(theme::text_dim()));
             });
             ui.add_space(28.0);
         }
     });
-    ui.add_space(16.0);
-    if songs.is_empty() {
-        ui.label(RichText::new(tr!("tide-replay-empty")).color(theme::text_dim()));
-        return;
-    }
-    let ranking = |ui: &mut Ui, title: &str, rows: &[(String, usize)]| {
-        ui.add_space(20.0);
-        ui.label(RichText::new(title).font(theme::bold(20.0)).color(theme::text()));
-        for (i, (name, plays)) in rows.iter().take(10).enumerate() {
-            ui.label(RichText::new(format!("{}.  {name}  —  {plays}", i + 1)).color(theme::text_dim()));
-        }
-    };
+    ui.add_space(22.0);
     ui.label(RichText::new(tr!("tide-top-tracks")).font(theme::bold(20.0)).color(theme::text()));
     let rows = Rows::new(app, now);
-    let top = &songs[..songs.len().min(12)];
-    list(ui, &rows, &app.liked, top, true, |_, _| None, ListCtx { sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false }, &mut app.actions);
-    ranking(ui, tr!("nav-artists"), &s.artists);
-    ranking(ui, tr!("nav-albums"), &s.albums);
+    let top: Vec<Track> = s.tracks.iter().take(12).map(|(t, _)| t.clone()).collect();
+    list(ui, &rows, &app.liked, &top, true, |_, _| None, ListCtx { sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false }, &mut app.actions);
+    ui.add_space(24.0);
+    super::replay::rankings(app, ui, [(tr!("nav-artists"), &s.artists), (tr!("nav-albums"), &s.albums)]);
 }
 
 /// What Performance mode switches off, and so puts back.

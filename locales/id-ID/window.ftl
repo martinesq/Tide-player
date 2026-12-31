@@ -53,6 +53,6 @@ widget-unpin-playlist = Lepas sematan playlist
 widget-show-in-folder = Tampilkan di folder
 palette-pages = Halaman
 palette-actions = Aksi
-palette-title = Command palette
+palette-title = Palet perintah
 palette-search = Cari halaman, pengaturan, playlist, dan tindakan
 palette-search-for = Cari “{ $query }”

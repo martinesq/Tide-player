@@ -49,3 +49,6 @@ recognize-play = चलाएँ
 recognize-playlist = प्लेलिस्ट में जोड़ें
 recognize-cancel = रद्द करें
 recognize-dismiss = ख़ारिज करें
+cast-refused = प्लेबैक शुरू नहीं करता (यदि यह स्टीरियो जोड़ी या समूह में है, तो उसे चुनें)
+cast-unreachable = इस कंप्यूटर तक नहीं पहुँच सका (फ़ायरवॉल इसे रोक सकता है)
+cast-lost = Chromecast स्पीकर से संपर्क टूट गया

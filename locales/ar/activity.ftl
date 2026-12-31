@@ -49,3 +49,4 @@ status-skipped-track = تخطي «{ $title }»: { $reason }
 status-track-failed = تعذّر تشغيل «{ $title }»: { $reason }
 status-track-from-device = تم استئناف «{ $title }» من جهازك الآخر. اضغط على تشغيل للمتابعة.
 status-track-disconnected = فُقد الاتصال أثناء تشغيل «{ $title }». اضغط على تشغيل للمتابعة.
+status-keeping-awake = جارٍ تشغيل الموسيقى

@@ -49,3 +49,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = Toch toevoegen
 dialog-skip-duplicates = Duplicaten overslaan
+dialog-search-playlists = Zoek in je afspeellijsten
+dialog-no-credits = YouTube Music heeft geen credits voor dit item. Alleen nummers hebben die, geen video's.
+dialog-credits-failed = De credits konden niet worden geladen.
+dialog-picture = Afbeelding
+dialog-change-picture = Afbeelding wijzigen
+dialog-remove-picture = Verwijderen

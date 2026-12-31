@@ -49,3 +49,6 @@ recognize-play = Oynat
 recognize-playlist = Çalma listesine ekle
 recognize-cancel = İptal
 recognize-dismiss = Kapat
+cast-refused = oynatmaya başlamıyor (stereo bir çiftin veya grubun parçasıysa onun yerine onu seçin)
+cast-unreachable = bu bilgisayara ulaşamadı (bir güvenlik duvarı engelliyor olabilir)
+cast-lost = Chromecast hoparlörü kayboldu

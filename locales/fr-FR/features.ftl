@@ -31,3 +31,6 @@ comment-reply-count = Réponses ({ $count })
 comment-new-reply = Ajouter une réponse…
 comment-sign-in-reply = Connectez-vous pour répondre
 comment-post = Publier
+comment-track-time = Temps du titre
+comment-live = En direct
+comment-live-tip = Commentaires au moment où le titre les atteint

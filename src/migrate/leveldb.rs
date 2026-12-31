@@ -147,7 +147,10 @@ fn block(file: &[u8], (offset, size): (u64, u64)) -> Option<Vec<u8>> {
 }
 
 /// A block's entries, whose keys share their start with the one before.
-fn entries(block: &[u8], each: &mut dyn FnMut(&[u8], &[u8]) -> Option<()>) -> Option<()> {
+/// Called with each key and value of a block; `None` stops the walk.
+type Each<'a> = dyn FnMut(&[u8], &[u8]) -> Option<()> + 'a;
+
+fn entries(block: &[u8], each: &mut Each<'_>) -> Option<()> {
     let restarts = u32::from_le_bytes(block.get(block.len().checked_sub(4)?..)?.try_into().ok()?) as usize;
     let end = block.len().checked_sub(4 + restarts.checked_mul(4)?)?;
     let block = &block[..end];

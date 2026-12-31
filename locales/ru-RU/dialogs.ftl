@@ -57,3 +57,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = Добавить всё равно
 dialog-skip-duplicates = Пропустить дубликаты
+dialog-search-playlists = Поиск в ваших плейлистах
+dialog-no-credits = У YouTube Music нет информации об авторах для этого. Она есть только у треков, у видео её нет.
+dialog-credits-failed = Не удалось загрузить информацию об авторах.
+dialog-picture = Изображение
+dialog-change-picture = Сменить изображение
+dialog-remove-picture = Убрать

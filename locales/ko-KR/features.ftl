@@ -31,3 +31,6 @@ comment-reply-count = 답글 ({ $count })
 comment-new-reply = 답글 추가…
 comment-sign-in-reply = 답장하려면 로그인하세요.
 comment-post = 게시물
+comment-track-time = 곡 시간
+comment-live = 라이브
+comment-live-tip = 곡이 그 지점에 도달할 때 댓글 표시

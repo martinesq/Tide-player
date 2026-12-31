@@ -31,3 +31,7 @@ backend-channel-not-saved = Không lưu được lựa chọn kênh
 status-another-channel = kênh khác
 audio-no-device = Không có thiết bị xuất âm thanh
 audio-seek-failed = Tua thất bại: { $error }
+backend-proxy-region = YouTube Music không khả dụng tại nơi proxy của bạn kết nối. Hãy thử proxy hoặc máy chủ khác (Cài đặt › Mạng)
+backend-signed-out = YouTube Music đã đăng xuất phiên này; hãy đăng nhập lại
+backend-http-status = YouTube Music trả về HTTP { $status }
+backend-http-status-message = YouTube Music trả về HTTP { $status }: { $message }

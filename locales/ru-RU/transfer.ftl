@@ -123,3 +123,29 @@ transfer-progress-searching = Проверены
 transfer-reviewing-doubtful = проверка спорных совпадений
 transfer-review-picked = Выбран
 transfer-review-kept = Оставлен
+transfer-liked-songs = Понравившиеся треки
+transfer-step-what = Что скопировать
+transfer-step-where = Куда их перенести?
+transfer-step-new-playlist = Новый плейлист YouTube Music
+transfer-checking-liked = проверка понравившихся треков в Music
+transfer-waiting-for-likes = ожидание завершения изменений лайков в приложении
+transfer-error-read-library = Не удалось прочитать медиатеку Spotify: { $error }
+transfer-error-progress-saved = { $error }. Прогресс сохранён; попробуйте снова, чтобы продолжить с того места, где остановились.
+transfer-error-account-changed = Остановлено: аккаунт или канал YouTube Music изменился
+transfer-error-not-searched = { $count ->
+    [one] Не удалось найти { $count } трек (нет подключения или YouTube Music ограничивает запросы)
+    [few] Не удалось найти { $count } трека (нет подключения или YouTube Music ограничивает запросы)
+    [many] Не удалось найти { $count } треков (нет подключения или YouTube Music ограничивает запросы)
+    *[other] Не удалось найти { $count } трека (нет подключения или YouTube Music ограничивает запросы)
+}
+transfer-error-none-found = Ни один из треков не найден в YouTube Music
+transfer-error-signed-out = YouTube Music завершил ваш сеанс; войдите снова и повторите попытку
+transfer-error-create = Не удалось создать плейлист
+transfer-error-add = Не удалось добавить треки в плейлист
+transfer-error-read-liked = Не удалось прочитать понравившиеся треки
+transfer-error-not-answering = Не удалось поставить лайки: YouTube Music перестал отвечать
+transfer-error-like = Не удалось поставить лайки
+transfer-error-not-spotify-link = Это не ссылка open.spotify.com
+transfer-error-not-playlist-link = Это не ссылка на плейлист
+transfer-error-not-spotify-playlist = Это не ссылка на плейлист Spotify
+transfer-error-library-sign-in = Spotify не вернул медиатеку; войдите в Spotify заново

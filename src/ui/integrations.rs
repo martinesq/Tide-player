@@ -8,6 +8,36 @@ use crate::backend;
 
 use super::{App, dev_var, notes, updatable};
 
+/// How much of the song playing has been heard, for Replay.
+#[derive(Default)]
+pub(super) struct Heard {
+    generation: u64,
+    secs: f64,
+    /// Where the song was, and when, at the last look.
+    last: Option<(f64, std::time::Instant)>,
+    /// When its play was kept, once it counted, and the seconds kept with it.
+    play: Option<u64>,
+    kept: f64,
+}
+
+impl Heard {
+    /// The song is at `pos` seconds. Only what played since the last look counts: a jump
+    /// ahead is no more than the time that went by, and one back is nothing.
+    fn tick(&mut self, pos: f64, now: std::time::Instant) {
+        if let Some((from, at)) = self.last.replace((pos, now)) {
+            let passed = now.saturating_duration_since(at).as_secs_f64().min(5.0);
+            self.secs += (pos - from).clamp(0.0, passed);
+        }
+    }
+
+    pub(super) fn keep(&mut self) {
+        if let Some(at) = self.play.filter(|_| self.secs - self.kept >= 1.0) {
+            crate::tidelib::heard(at, self.secs as u32);
+            self.kept = self.secs;
+        }
+    }
+}
+
 impl App {
     pub(super) fn set_discord_enabled(&mut self, enabled: bool) {
         self.discord_enabled = enabled;
@@ -200,17 +230,29 @@ impl App {
     }
 
     /// Replay counts a song once it has played half its length (8 to 30 s), as Tide does.
+    /// Then its whole time heard is kept when it pauses or ends, not as it plays: each
+    /// time writes all the plays.
     pub(super) fn sync_replay(&mut self) {
-        if self.replay_done == Some(self.generation) || !self.playing() || self.buffering {
+        if self.replay_heard.generation != self.generation {
+            self.replay_heard.keep();
+            self.replay_heard = Heard { generation: self.generation, ..Default::default() };
+        }
+        if !self.playing() || self.buffering {
+            self.replay_heard.keep();
+            return;
+        }
+        let pos = self.audio.status.position().as_secs_f64();
+        self.replay_heard.tick(pos, std::time::Instant::now());
+        if self.replay_heard.play.is_some() {
             return;
         }
         let Some(t) = self.heard_song().cloned() else { return };
-        let pos = self.audio.status.position().as_secs();
         let dur = self.audio.status.duration_ms.load(Ordering::Relaxed) / 1000;
         let need = if dur > 0 { (dur / 2).clamp(8, 30) } else { 30 };
-        if pos >= need {
-            self.replay_done = Some(self.generation);
-            crate::tidelib::record(t, pos as u32);
+        let secs = self.replay_heard.secs;
+        if secs >= need as f64 {
+            self.replay_heard.play = Some(crate::tidelib::record(t, secs as u32));
+            self.replay_heard.kept = secs;
         }
     }
 
@@ -658,5 +700,29 @@ mod tests {
         assert!(back_from_tray(true, &mut left));
         // Once only.
         assert!(!back_from_tray(true, &mut left));
+    }
+}
+
+#[cfg(test)]
+mod heard_tests {
+    use super::Heard;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn only_what_played_is_heard() {
+        let (mut h, t) = (Heard::default(), Instant::now());
+        let at = |s: u64| t + Duration::from_secs(s);
+        // Resumed 12 hours in.
+        h.tick(43_200.0, at(0));
+        h.tick(43_201.0, at(1));
+        assert_eq!(h.secs, 1.0);
+        // A jump ahead, then one back.
+        h.tick(50_000.0, at(2));
+        assert_eq!(h.secs, 2.0);
+        h.tick(10.0, at(3));
+        assert_eq!(h.secs, 2.0);
+        // Paused for an hour, and moved meanwhile.
+        h.tick(900.0, at(3603));
+        assert_eq!(h.secs, 7.0);
     }
 }

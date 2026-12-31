@@ -49,3 +49,6 @@ recognize-play = เล่น
 recognize-playlist = เพิ่มไปยังเพลย์ลิสต์
 recognize-cancel = ยกเลิก
 recognize-dismiss = ปิด
+cast-refused = ไม่เริ่มเล่น (หากอยู่ในคู่หรือกลุ่มสเตอริโอ ให้เลือกคู่หรือกลุ่มนั้นแทน)
+cast-unreachable = เชื่อมต่อกับคอมพิวเตอร์เครื่องนี้ไม่ได้ (อาจถูกไฟร์วอลล์บล็อก)
+cast-lost = สูญเสียการเชื่อมต่อกับลำโพง Chromecast

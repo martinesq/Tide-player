@@ -55,3 +55,5 @@ discord-view-album = Ir para o álbum
 status-kept-downloaded = Mantida baixada: as músicas adicionadas a esta playlist também são baixadas
 status-not-kept-downloaded = Não está mais mantida baixada. As músicas já baixadas continuam
 status-resumed-at = Continuando de onde você parou, em { $time }
+status-upload-duplicate = { $name } (já está nos seus envios)
+status-picture-unreadable = Não foi possível ler essa imagem. Tente um JPEG, PNG ou WebP.

@@ -10,7 +10,9 @@
 //! - LRCLib directly, by the song's bare title, when the stream brought nothing from it.
 //! - The original's LRCLib lyrics, retimed for a speed edit with no synced lyrics.
 //!
-//! The API needs a JWT, obtained by exchanging a Cloudflare Turnstile token (see
+//! Better Lyrics and BiniLyrics are asked directly, at their public servers, with no key and
+//! no browser check. The API that streams them all is used only with `TIDE_BETTER_LYRICS`
+//! set: it needs a JWT, obtained by exchanging a Cloudflare Turnstile token (see
 //! turnstile.rs). JWTs last 24 h and are cached on disk.
 
 use std::collections::HashMap;
@@ -23,6 +25,11 @@ use serde_json::Value;
 use unicode_normalization::UnicodeNormalization;
 
 const API: &str = "https://lyrics.api.dacubeking.com/";
+/// Better Lyrics' own server: songs it has stored are public and need no key.
+const BETTER_LYRICS: &str = "https://lyrics-api.boidu.dev/getLyrics";
+/// BiniLyrics: a search, then the TTML file it points to. No key.
+const BINILYRICS: &str = "https://lrc.red/";
+const CLIENT_NAME: &str = concat!("tide-rust/", env!("CARGO_PKG_VERSION"), " (+https://github.com/martinesq/Tide-player)");
 const UNISON_API: &str = "https://unison.betterlyrics.org/lyrics";
 const LRCLIB_SEARCH: &str = "https://lrclib.net/api/search";
 const NETEASE: &str = "https://music.163.com";
@@ -479,7 +486,56 @@ impl Client {
         Ok(set)
     }
 
+    /// Better Lyrics and BiniLyrics, each from its own server; one failing leaves the other.
+    async fn fetch_direct(&self, q: &Query<'_>) -> Vec<Lyrics> {
+        let (better, bini) = tokio::join!(self.fetch_better_lyrics(q), self.fetch_binilyrics(q));
+        let mut out = Vec::new();
+        for (name, found) in [("better lyrics", better), ("binilyrics", bini)] {
+            match found {
+                Ok(l) => out.extend(l),
+                Err(e) => log::info!("{name}: {e:#}"),
+            }
+        }
+        out
+    }
+
+    async fn fetch_better_lyrics(&self, q: &Query<'_>) -> anyhow::Result<Option<Lyrics>> {
+        let duration = q.duration.unwrap_or(0);
+        let mut params = vec![("s", q.bare_song.to_owned()), ("a", q.main_artist.to_owned())];
+        if duration > 0 {
+            params.push(("d", duration.to_string()));
+        }
+        let resp = self.http.get(BETTER_LYRICS).query(&params).header(reqwest::header::USER_AGENT, CLIENT_NAME).timeout(Duration::from_secs(8)).send().await?;
+        // 401: a song it hasn't stored, which only its own extension may have it look for.
+        if matches!(resp.status(), reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::NOT_FOUND) {
+            return Ok(None);
+        }
+        let v: Value = resp.error_for_status()?.json().await?;
+        let t = parse_ttml(v["ttml"].as_str().unwrap_or_default(), duration as i32 * 1000);
+        let p = if t.word_synced { Provider::BLyricsRich } else { Provider::BLyricsSynced };
+        Ok(Lyrics::new(p, t.lines, t.language, t.songwriters))
+    }
+
+    async fn fetch_binilyrics(&self, q: &Query<'_>) -> anyhow::Result<Option<Lyrics>> {
+        let Some(duration) = q.duration.filter(|d| *d > 0) else { return Ok(None) };
+        let get = |url: String| self.http.get(url).header(reqwest::header::USER_AGENT, CLIENT_NAME).timeout(Duration::from_secs(8));
+        let found: Value = get(format!("{BINILYRICS}api/v1"))
+            .query(&[("track", q.bare_song), ("artist", q.main_artist), ("duration", &duration.to_string())])
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await?;
+        let Some(url) = binilyrics_match(&found["results"], q.bare_song, q.main_artist, duration) else { return Ok(None) };
+        let t = parse_ttml(&get(url).send().await?.error_for_status()?.text().await?, duration as i32 * 1000);
+        let p = if t.word_synced { Provider::BinimumRich } else { Provider::BinimumSynced };
+        Ok(Lyrics::new(p, t.lines, t.language, t.songwriters))
+    }
+
     async fn fetch_stream(&self, q: &Query<'_>) -> anyhow::Result<Vec<Lyrics>> {
+        if std::env::var_os("TIDE_BETTER_LYRICS").is_none() {
+            return Ok(self.fetch_direct(q).await);
+        }
         let mut jwt = self.token(false).await?;
         for attempt in 0..2 {
             let mut form = vec![("videoId", q.video_id.to_owned())];
@@ -597,11 +653,6 @@ impl Client {
         }
         if self.challenge_failed.lock().unwrap().is_some_and(|at| at.elapsed() < CHALLENGE_RETRY) {
             anyhow::bail!("lyrics verification failed recently; retrying later");
-        }
-        // Tide opens a WebView only for DRM tracks, so this check isn't run: Better Lyrics is
-        // skipped and the other lyric sources answer.
-        if std::env::var_os("TIDE_BETTER_LYRICS").is_none() {
-            anyhow::bail!("Better Lyrics needs a browser check, which Tide leaves out");
         }
         let profile = self.webview_profile.clone();
         let turnstile = match tokio::task::spawn_blocking(move || crate::turnstile::obtain(profile)).await? {
@@ -829,6 +880,23 @@ fn netease_matches(hits: &Value, title: &str, artist: &str, duration: u32) -> Ve
     let mut same: Vec<&Hit> = all.iter().filter(|h| h.name == best.name && h.credits == best.credits && h.length.abs_diff(best.length) <= 1000).collect();
     same.sort_by_key(|h| (h.id != best.id, h.delta, h.id));
     same.iter().map(|h| h.id).collect()
+}
+
+/// The file of the BiniLyrics hit that is this recording (matched as NetEase's are), one with
+/// its words timed over one timed by line.
+fn binilyrics_match(hits: &Value, title: &str, artist: &str, duration: u32) -> Option<String> {
+    let hits: Vec<&Value> = hits.as_array()?.iter().filter(|h| h["timing_type"] != "none" && h["lyricsUrl"].as_str().is_some_and(|u| u.starts_with(BINILYRICS))).collect();
+    let songs: Vec<Value> = hits
+        .iter()
+        .enumerate()
+        .map(|(i, h)| {
+            let by: Vec<Value> = h["artist_name"].as_str().unwrap_or_default().split(", ").map(|a| serde_json::json!({ "name": a })).collect();
+            serde_json::json!({ "id": i, "name": h["track_name"], "ar": by, "dt": h["duration"].as_f64().unwrap_or(0.0) as u64 * 1000 })
+        })
+        .collect();
+    let picks = netease_matches(&Value::Array(songs), title, artist, duration * 1000);
+    let best = picks.iter().find(|&&i| hits[i as usize]["timing_type"] != "line").or(picks.first())?;
+    hits[*best as usize]["lyricsUrl"].as_str().map(str::to_owned)
 }
 
 /// Lines of NetEase's own that aren't lyrics: who holds the rights, and "pure music,
@@ -2007,6 +2075,35 @@ mod netease_tests {
             {"name": "Lemon", "ar": [{"name": "米津玄師", "alias": ["Kenshi Yonezu"]}, {"name": "Other"}], "dt": 256300, "id": 5}
         ]);
         assert_eq!(netease_matches(&named, "Lemon", "Kenshi Yonezu", 256000), [1, 3]);
+    }
+
+    #[test]
+    fn binilyrics_picks_this_recording_and_only_its_own_files() {
+        let hit = |name: &str, by: &str, secs: u32, timing: &str, url: &str| json!({"track_name": name, "artist_name": by, "duration": secs, "timing_type": timing, "lyricsUrl": url});
+        let found = json!([
+            hit("Song", "Cover Artist", 180, "word", "https://lrc.red/s/cover.ttml"),
+            hit("Song", "Artist", 180, "none", "https://lrc.red/s/none.ttml"),
+            hit("Song", "Artist", 180, "word", "https://elsewhere.test/s/x.ttml"),
+            hit("Song", "Artist", 180, "line", "https://lrc.red/s/line.ttml"),
+            hit("Song", "Artist", 181, "word", "https://lrc.red/s/word.ttml"),
+            hit("Song", "Artist", 240, "word", "https://lrc.red/s/long.ttml")
+        ]);
+        assert_eq!(binilyrics_match(&found, "Song", "Artist", 180).as_deref(), Some("https://lrc.red/s/word.ttml"));
+        assert_eq!(binilyrics_match(&found, "Other", "Artist", 180), None);
+        assert_eq!(binilyrics_match(&Value::Null, "Song", "Artist", 180), None);
+    }
+
+    /// `cargo test -- --ignored direct_sources_live --nocapture`
+    #[tokio::test]
+    #[ignore = "asks the real servers"]
+    async fn direct_sources_live() {
+        let c = Client::new(reqwest::Client::new(), Path::new("."));
+        for (song, artist, secs) in [("Lamento Boliviano", "Los Enanitos Verdes", 222), ("As It Was", "Harry Styles", 167), ("De Música Ligera", "Soda Stereo", 212)] {
+            let q = Query { video_id: "", song, artist, album: None, duration: Some(secs), bare_song: song, main_artist: artist };
+            let found = c.fetch_direct(&q).await;
+            println!("{song}: {:?}", found.iter().map(|l| (l.provider.key(), l.lines.len())).collect::<Vec<_>>());
+            assert!(!found.is_empty(), "{song}");
+        }
     }
 
     #[test]

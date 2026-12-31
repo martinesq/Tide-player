@@ -91,3 +91,4 @@ ui-custom-order = Eigene Reihenfolge
 ui-newest-first = Neueste zuerst
 ui-oldest-first = Älteste zuerst
 ui-recent = Zuletzt verwendet
+ui-song-info = Songinfo

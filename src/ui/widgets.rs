@@ -807,6 +807,21 @@ pub fn paint_cover_fill(ui: &Ui, rect: Rect, thumbs: &[Thumb], tint: Color32) {
     paint_remote(ui, &url, rect, 0.0, Rect::from_center_size(uv.center(), size), tint);
 }
 
+/// A cover's colors spread over `rect`, too soft to read anything in it: its smallest size
+/// drawn over itself a little to every side, each layer at the share that averages them.
+pub fn paint_cover_soft(ui: &Ui, rect: Rect, thumbs: &[Thumb], tint: Color32, radius: f32) {
+    const REACH: i32 = 3;
+    let Some(t) = pick_thumb(thumbs, 60) else { return };
+    let Ok(egui::load::TexturePoll::Ready { texture }) = egui::Image::new(sized(&t.url, 60)).load_for_size(ui.ctx(), Vec2::splat(60.0)) else { return };
+    let uv = t.square_uv();
+    let step = uv.size() * 0.05;
+    let inner = uv.shrink2(step * REACH as f32);
+    let shifts = (-REACH..=REACH).flat_map(|x| (-REACH..=REACH).map(move |y| vec2(x as f32, y as f32)));
+    for (i, by) in shifts.enumerate() {
+        egui::Image::from_texture(texture).uv(inner.translate(by * step)).tint(tint.gamma_multiply(1.0 / (i + 1) as f32)).corner_radius(radius).paint_at(ui, rect);
+    }
+}
+
 /// Start loading a cover at `px` without drawing it, so it's ready when it appears.
 pub fn preload_cover(ctx: &egui::Context, thumbs: &[Thumb], px: u32) {
     let px = fetch_px(px);

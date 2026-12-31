@@ -31,3 +31,6 @@ comment-reply-count = 返信（{ $count } 件）
 comment-new-reply = 返信を追加…
 comment-sign-in-reply = 返信するにはログイン
 comment-post = 投稿
+comment-track-time = 曲の時間
+comment-live = ライブ
+comment-live-tip = 曲がその時点に達したときにコメントを表示

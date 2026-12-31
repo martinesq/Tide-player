@@ -88,3 +88,7 @@ ui-custom-order = ترتيب مخصص
 ui-newest-first = الأحدث أولاً
 ui-oldest-first = الأقدم أولاً
 ui-recent = حديثة
+ui-loop-start = ابدأ التكرار هنا
+ui-loop-end = أنهِ التكرار هنا
+ui-loop-stop = أوقف التكرار
+ui-song-info = معلومات الأغنية

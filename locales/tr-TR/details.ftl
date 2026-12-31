@@ -31,3 +31,7 @@ backend-channel-not-saved = Kanal seçimi kaydedilemedi
 status-another-channel = başka bir kanal
 audio-no-device = Ses çıkış aygıtı yok
 audio-seek-failed = Atlama başarısız: { $error }
+backend-proxy-region = YouTube Music, proxy'nizin bağlandığı yerde kullanılamıyor. Başka bir proxy veya sunucu deneyin (Ayarlar › Ağ)
+backend-signed-out = YouTube Music bu oturumu kapattı; tekrar giriş yapın
+backend-http-status = YouTube Music HTTP { $status } yanıtı verdi
+backend-http-status-message = YouTube Music HTTP { $status } yanıtı verdi: { $message }

@@ -44,3 +44,4 @@ status-skipped-track = ข้าม “{ $title }”: { $reason }
 status-track-failed = ไม่สามารถเล่น “{ $title }”: { $reason }
 status-track-from-device = รับ “{ $title }” จากอุปกรณ์อื่นของคุณ กดเล่นเพื่อดำเนินการต่อ
 status-track-disconnected = สูญเสียการเชื่อมต่อขณะเล่น “{ $title }” กดเล่นเพื่อดำเนินการต่อ
+status-keeping-awake = กำลังเล่นเพลง

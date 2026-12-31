@@ -53,3 +53,4 @@ discord-view-album = Zum Album
 status-kept-downloaded = Heruntergeladen behalten: Titel, die zu dieser Playlist kommen, werden auch heruntergeladen
 status-not-kept-downloaded = Wird nicht mehr heruntergeladen behalten. Bereits heruntergeladene Titel bleiben
 status-resumed-at = Es geht weiter, wo du warst, bei { $time }
+status-upload-duplicate = { $name } (ist bereits in deinen Uploads)

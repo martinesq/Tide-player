@@ -39,7 +39,7 @@ fn onsets(samples: &[f32], rate: f64) -> (Vec<f64>, Vec<f64>) {
         return Default::default();
     }
     let frames = 1 + (usable - FRAME) / HOP;
-    let low_bins = ((LOW_BAND_HZ * FRAME as f64 / rate) as usize).max(2).min(FRAME / 2);
+    let low_bins = ((LOW_BAND_HZ * FRAME as f64 / rate) as usize).clamp(2, FRAME / 2);
     let fft = RealFftPlanner::<f64>::new().plan_fft_forward(FRAME);
     let (mut input, mut spectrum) = (fft.make_input_vec(), fft.make_output_vec());
     let window: Vec<f64> = (0..FRAME).map(|i| 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / (FRAME - 1) as f64).cos()).collect();
@@ -134,9 +134,9 @@ fn track(envelope: &[f64], first: f64, start: f64, last: f64) -> (Vec<f64>, Vec<
         if due + radius < end {
             let (low, high) = ((due - radius).floor().max(0.0) as usize, ((due + radius).ceil() as usize).min(envelope.len() - 1));
             let (mut value, mut at) = (-1.0, 0usize);
-            for frame in low..=high {
-                if envelope[frame] > value {
-                    (value, at) = (envelope[frame], frame);
+            for (frame, &level) in envelope.iter().enumerate().take(high + 1).skip(low) {
+                if level > value {
+                    (value, at) = (level, frame);
                 }
             }
             // Only a real onset steers: a passage with no drums is coasted through.

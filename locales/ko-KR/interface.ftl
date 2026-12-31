@@ -88,3 +88,7 @@ ui-custom-order = 맞춤주문
 ui-newest-first = 최신순
 ui-oldest-first = 오래된 것부터
 ui-recent = 최근
+ui-loop-start = 여기서 반복 시작
+ui-loop-end = 여기서 반복 끝
+ui-loop-stop = 반복 중지
+ui-song-info = 곡 정보

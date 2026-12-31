@@ -31,3 +31,7 @@ backend-channel-not-saved = บันทึกการเลือกช่อ�
 status-another-channel = ช่องอื่น
 audio-no-device = ไม่มีอุปกรณ์เอาต์พุตเสียง
 audio-seek-failed = เลื่อนไม่สำเร็จ: { $error }
+backend-proxy-region = YouTube Music ไม่พร้อมใช้งานในตำแหน่งที่พร็อกซีของคุณเชื่อมต่อ ลองพร็อกซีหรือเซิร์ฟเวอร์อื่น (การตั้งค่า › เครือข่าย)
+backend-signed-out = YouTube Music ออกจากระบบเซสชันนี้แล้ว โปรดลงชื่อเข้าใช้อีกครั้ง
+backend-http-status = YouTube Music ตอบกลับ HTTP { $status }
+backend-http-status-message = YouTube Music ตอบกลับ HTTP { $status }: { $message }

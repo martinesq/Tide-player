@@ -183,7 +183,7 @@ pub enum Account {
     Unknown,
     SignedOut,
     Loading,
-    SignedIn { name: String, avatar: Option<String>, library: Vec<spotify::Entry> },
+    SignedIn { name: String, library: Vec<spotify::Entry> },
     Failed(String),
 }
 
@@ -321,7 +321,7 @@ impl Transfer {
                 return; // signed out or in again meanwhile
             }
             *account = match res {
-                Ok(a) => Account::SignedIn { name: a.name, avatar: a.avatar, library: a.library },
+                Ok(a) => Account::SignedIn { name: a.name, library: a.library },
                 Err(e) => {
                     log::warn!("spotify account: {e:#}");
                     Account::Failed(crate::tr!("transfer-error-read-library", error = e.to_string()))

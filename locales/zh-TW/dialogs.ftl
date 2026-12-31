@@ -48,3 +48,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = 仍要加入
 dialog-skip-duplicates = 略過重複
+dialog-search-playlists = 搜尋您的播放清單
+dialog-no-credits = YouTube Music 沒有這項的製作人員資訊。只有歌曲有製作人員資訊，影片沒有。
+dialog-credits-failed = 無法載入製作人員資訊。
+dialog-picture = 圖片
+dialog-change-picture = 變更圖片
+dialog-remove-picture = 移除

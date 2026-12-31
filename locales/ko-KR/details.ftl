@@ -31,3 +31,7 @@ backend-channel-not-saved = 채널 선택을 저장하지 못했습니다
 status-another-channel = 다른 채널
 audio-no-device = 오디오 출력 장치가 없습니다
 audio-seek-failed = 탐색 실패: { $error }
+backend-proxy-region = 프록시가 연결된 위치에서는 YouTube Music을 사용할 수 없습니다. 다른 프록시나 서버를 시도하세요 (설정 › 네트워크)
+backend-signed-out = YouTube Music에서 이 세션이 로그아웃되었습니다. 다시 로그인하세요
+backend-http-status = YouTube Music이 HTTP { $status }을(를) 반환했습니다
+backend-http-status-message = YouTube Music이 HTTP { $status }을(를) 반환했습니다: { $message }

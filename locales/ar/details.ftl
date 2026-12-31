@@ -31,3 +31,7 @@ backend-channel-not-saved = تعذّر حفظ اختيار القناة
 status-another-channel = قناة أخرى
 audio-no-device = لا يوجد جهاز إخراج صوت
 audio-seek-failed = فشل الانتقال إلى الموضع: { $error }
+backend-proxy-region = YouTube Music غير متاح من المكان الذي يتصل منه الوكيل. جرّب وكيلًا أو خادمًا آخر (الإعدادات › الشبكة)
+backend-signed-out = سجّل YouTube Music الخروج من هذه الجلسة؛ سجّل الدخول مرة أخرى
+backend-http-status = أعاد YouTube Music الاستجابة HTTP { $status }
+backend-http-status-message = أعاد YouTube Music الاستجابة HTTP { $status }: { $message }

@@ -31,3 +31,6 @@ comment-reply-count = Trả lời ({ $count })
 comment-new-reply = Thêm câu trả lời…
 comment-sign-in-reply = Đăng nhập để trả lời
 comment-post = Bài đăng
+comment-track-time = Thời điểm trong bài
+comment-live = Trực tiếp
+comment-live-tip = Bình luận khi bài hát đến đoạn đó

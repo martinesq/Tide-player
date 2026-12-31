@@ -63,3 +63,5 @@ discord-view-album = Przejdź do albumu
 status-kept-downloaded = Zostaw pobrane: utwory dodane do tej playlisty też są pobierane
 status-not-kept-downloaded = Już nie zostaje pobrana. Utwory pobrane wcześniej zostają
 status-resumed-at = Wznawianie tam, gdzie skończyłeś, o { $time }
+status-upload-duplicate = { $name } (już jest w Twoich przesłanych)
+status-picture-unreadable = Nie udało się odczytać tego obrazu. Spróbuj JPEG, PNG lub WebP.

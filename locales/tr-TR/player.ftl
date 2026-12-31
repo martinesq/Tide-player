@@ -61,3 +61,17 @@ player-sleep-timer = Uyku zamanlayıcısı
 player-sleep-off = Kapalı
 player-sleep-minutes = { $minutes } dk
 player-sleep-song-end = Şarkının sonu
+player-song-explicit = { $title }, Müstehcen
+player-related = Benzer
+player-loading-related = Benzerler yükleniyor…
+player-no-related = Bu şarkıya benzer bir şey yok
+player-related-load-failed = Benzer müzik yüklenemedi
+player-lyrics-original-retimed = Orijinalinden zamanlandı
+player-lyrics-written-by = Söz: { $name }
+player-lyrics-written-by-several = Söz: { $names } ve { $last }
+player-speed-pitch-details = { $name } · { $details }
+player-pitch-semitones = { $count ->
+    [one] { $pitch } yarım ses
+    *[other] { $pitch } yarım ses
+}
+player-reverb-amount = Yankı { $percent }%

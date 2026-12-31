@@ -49,3 +49,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = Yine de ekle
 dialog-skip-duplicates = Yinelenenleri atla
+dialog-search-playlists = Çalma listelerinizde arayın
+dialog-no-credits = YouTube Music bunun için katkı bilgisi sunmuyor. Katkı bilgileri yalnızca şarkılarda var, videolarda yok.
+dialog-credits-failed = Katkı bilgileri yüklenemedi.
+dialog-picture = Resim
+dialog-change-picture = Resmi değiştir
+dialog-remove-picture = Kaldır

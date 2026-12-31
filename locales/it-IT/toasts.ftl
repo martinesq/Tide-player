@@ -55,3 +55,6 @@ recognize-play = Riproduci
 recognize-playlist = Aggiungi alla playlist
 recognize-cancel = Annulla
 recognize-dismiss = Chiudi
+cast-refused = non avvia la riproduzione (se fa parte di una coppia o di un gruppo stereo, scegli quello)
+cast-unreachable = non è riuscito a raggiungere questo computer (potrebbe bloccarlo un firewall)
+cast-lost = Persa la connessione con l'altoparlante Chromecast

@@ -123,3 +123,27 @@ transfer-progress-searching = Cercati
 transfer-reviewing-doubtful = verifica delle corrispondenze dubbie
 transfer-review-picked = Scelto
 transfer-review-kept = Mantenuto
+transfer-liked-songs = Brani che ti piacciono
+transfer-step-what = Cosa copiare
+transfer-step-where = Dove devono andare?
+transfer-step-new-playlist = Nuova playlist di YouTube Music
+transfer-checking-liked = controllo dei brani che ti piacciono in Music
+transfer-waiting-for-likes = in attesa che finiscano i mi piace modificati nell'app
+transfer-error-read-library = Impossibile leggere la tua libreria Spotify: { $error }
+transfer-error-progress-saved = { $error }. Il tuo avanzamento è salvato; riprova per riprendere da dove si era fermato.
+transfer-error-account-changed = Interrotto: è cambiato l'account o il canale di YouTube Music
+transfer-error-not-searched = { $count ->
+    [one] Impossibile cercare { $count } brano (nessuna connessione, o YouTube Music sta limitando le richieste)
+    *[other] Impossibile cercare { $count } brani (nessuna connessione, o YouTube Music sta limitando le richieste)
+}
+transfer-error-none-found = Nessuno dei brani è stato trovato su YouTube Music
+transfer-error-signed-out = YouTube Music ha chiuso la tua sessione; accedi di nuovo e riprova
+transfer-error-create = Creazione della playlist non riuscita
+transfer-error-add = Aggiunta dei brani alla playlist non riuscita
+transfer-error-read-liked = Lettura dei tuoi brani che ti piacciono in Music non riuscita
+transfer-error-not-answering = Mi piace ai brani non riusciti: YouTube Music non risponde più
+transfer-error-like = Mi piace ai brani non riusciti
+transfer-error-not-spotify-link = Non è un link di open.spotify.com
+transfer-error-not-playlist-link = Non è un link di playlist
+transfer-error-not-spotify-playlist = Non è un link di una playlist di Spotify
+transfer-error-library-sign-in = Spotify non ha restituito la tua libreria; accedi di nuovo a Spotify

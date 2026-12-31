@@ -43,3 +43,5 @@ discord-view-album = 查看相簿
 status-kept-downloaded = 保持已下載：加入此播放清單的歌曲也會下載
 status-not-kept-downloaded = 不再保持已下載。已經下載的歌曲還在
 status-resumed-at = 從上次停下的地方繼續，在 { $time }
+status-upload-duplicate = { $name }（已在您的上傳中）
+status-picture-unreadable = 無法讀取該圖片。請嘗試 JPEG、PNG 或 WebP。

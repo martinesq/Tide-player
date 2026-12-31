@@ -123,3 +123,27 @@ transfer-progress-searching = Arandı
 transfer-reviewing-doubtful = şüpheli olanları kontrol ediyorum
 transfer-review-picked = Seçildi
 transfer-review-kept = Tutuldu
+transfer-liked-songs = Beğenilen şarkılar
+transfer-step-what = Ne kopyalansın
+transfer-step-where = Nereye gitsinler?
+transfer-step-new-playlist = Yeni YouTube Music çalma listesi
+transfer-checking-liked = Music'teki beğenilen şarkılar kontrol ediliyor
+transfer-waiting-for-likes = uygulamada değiştirilen beğenilerin bitmesi bekleniyor
+transfer-error-read-library = Spotify kitaplığınız okunamadı: { $error }
+transfer-error-progress-saved = { $error }. İlerlemeniz kaydedildi; durduğu yerden devam etmek için tekrar deneyin.
+transfer-error-account-changed = Durduruldu: YouTube Music hesabı veya kanalı değişti
+transfer-error-not-searched = { $count ->
+    [one] { $count } şarkı aranamadı (bağlantı yok veya YouTube Music istekleri sınırlıyor)
+    *[other] { $count } şarkı aranamadı (bağlantı yok veya YouTube Music istekleri sınırlıyor)
+}
+transfer-error-none-found = Şarkıların hiçbiri YouTube Music'te bulunamadı
+transfer-error-signed-out = YouTube Music oturumunuzu kapattı; tekrar giriş yapıp yeniden deneyin
+transfer-error-create = Çalma listesi oluşturulamadı
+transfer-error-add = Şarkılar çalma listesine eklenemedi
+transfer-error-read-liked = Beğenilen şarkılarınız okunamadı
+transfer-error-not-answering = Şarkılar beğenilemedi: YouTube Music yanıt vermeyi durdurdu
+transfer-error-like = Şarkılar beğenilemedi
+transfer-error-not-spotify-link = Bu bir open.spotify.com bağlantısı değil
+transfer-error-not-playlist-link = Bu bir çalma listesi bağlantısı değil
+transfer-error-not-spotify-playlist = Bu bir Spotify çalma listesi bağlantısı değil
+transfer-error-library-sign-in = Spotify kitaplığınızı döndürmedi; Spotify'a yeniden giriş yapın

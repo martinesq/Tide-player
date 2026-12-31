@@ -87,7 +87,7 @@ transfer-list-copied = Skopiowano listę
 transfer-stopped = Przenoszenie zatrzymane
 transfer-error = Wystąpił błąd
 transfer-start-over = Zacznij od nowa
-transfer-import = Import
+transfer-import = Importuj
 transfer-reading = Wczytywanie
 transfer-paused = Wstrzymano
 transfer-checking = Sprawdzanie
@@ -123,3 +123,29 @@ transfer-progress-searching = Wyszukano
 transfer-reviewing-doubtful = sprawdzanie niepewnych dopasowań
 transfer-review-picked = Wybrano
 transfer-review-kept = Zachowano
+transfer-liked-songs = Polubione utwory
+transfer-step-what = Co skopiować
+transfer-step-where = Dokąd mają trafić?
+transfer-step-new-playlist = Nowa playlista YouTube Music
+transfer-checking-liked = sprawdzanie polubionych utworów w Music
+transfer-waiting-for-likes = czekanie, aż zmiany polubień w aplikacji się zakończą
+transfer-error-read-library = Nie udało się odczytać Twojej biblioteki Spotify: { $error }
+transfer-error-progress-saved = { $error }. Postęp został zapisany; spróbuj ponownie, aby kontynuować od miejsca zatrzymania.
+transfer-error-account-changed = Zatrzymano: zmieniło się konto lub kanał YouTube Music
+transfer-error-not-searched = { $count ->
+    [one] Nie udało się wyszukać { $count } utworu (brak połączenia lub YouTube Music ogranicza żądania)
+    [few] Nie udało się wyszukać { $count } utworów (brak połączenia lub YouTube Music ogranicza żądania)
+    [many] Nie udało się wyszukać { $count } utworów (brak połączenia lub YouTube Music ogranicza żądania)
+    *[other] Nie udało się wyszukać { $count } utworów (brak połączenia lub YouTube Music ogranicza żądania)
+}
+transfer-error-none-found = Żadnego z utworów nie znaleziono w YouTube Music
+transfer-error-signed-out = YouTube Music wylogował Cię; zaloguj się ponownie i spróbuj jeszcze raz
+transfer-error-create = Nie udało się utworzyć playlisty
+transfer-error-add = Nie udało się dodać utworów do playlisty
+transfer-error-read-liked = Nie udało się odczytać polubionych utworów
+transfer-error-not-answering = Polubienie utworów nie powiodło się: YouTube Music przestał odpowiadać
+transfer-error-like = Polubienie utworów nie powiodło się
+transfer-error-not-spotify-link = To nie jest link open.spotify.com
+transfer-error-not-playlist-link = To nie jest link do playlisty
+transfer-error-not-spotify-playlist = To nie jest link do playlisty Spotify
+transfer-error-library-sign-in = Spotify nie zwrócił Twojej biblioteki; zaloguj się ponownie do Spotify

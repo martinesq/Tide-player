@@ -63,3 +63,5 @@ discord-view-album = К альбому
 status-kept-downloaded = Оставлять скачанным: треки, добавленные в этот плейлист, тоже скачиваются
 status-not-kept-downloaded = Больше не оставляется скачанным. Уже скачанные треки остаются
 status-resumed-at = Продолжаем с места, где вы остановились, с { $time }
+status-upload-duplicate = { $name } (уже есть в ваших загрузках)
+status-picture-unreadable = Не удалось прочитать это изображение. Попробуйте JPEG, PNG или WebP.

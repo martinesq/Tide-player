@@ -51,3 +51,9 @@ palette-actions = Дії
 palette-title = Палітра команд
 palette-search = Пошук сторінок, налаштувань, списків і дій
 palette-search-for = Шукати «{ $query }»
+window-more-changes = { $count ->
+    [one] + ще { $count } зміна
+    [few] + ще { $count } зміни
+    [many] + ще { $count } змін
+    *[other] + ще { $count } зміни
+}

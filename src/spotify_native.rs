@@ -141,12 +141,13 @@ async fn run() -> anyhow::Result<()> {
             }
         }
         let state = player.snapshot();
-        if let Some(uri) = awaiting.clone() {
-            if !state.audio_loading && state.now_playing.as_ref().is_some_and(|t| t.uri == uri) {
-                awaiting = None;
-                if std::mem::take(&mut want_play) && (!state.playing || state.paused) {
-                    player.toggle_pause();
-                }
+        if let Some(uri) = awaiting.clone()
+            && !state.audio_loading
+            && state.now_playing.as_ref().is_some_and(|t| t.uri == uri)
+        {
+            awaiting = None;
+            if std::mem::take(&mut want_play) && (!state.playing || state.paused) {
+                player.toggle_pause();
             }
         }
         let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);

@@ -229,11 +229,11 @@ fn track(net: &Net, samples: &[f32]) -> anyhow::Result<Option<Grid>> {
         chunk[left * MELS..][..(to - from) * MELS].copy_from_slice(&values[from * MELS..to * MELS]);
         let out = net.run("input_spectrogram", &[1, length, MELS], chunk, &["beat", "downbeat"])?;
         let edge = if length < 2 * BORDER { 0 } else { BORDER };
-        for offset in edge..length - edge {
+        for (offset, (&b, &d)) in out[0].iter().zip(out[1].iter()).enumerate().take(length - edge).skip(edge) {
             let at = start + offset as isize;
             if at >= 0 && (at as usize) < frames {
-                beat[at as usize] = out[0][offset];
-                downbeat[at as usize] = out[1][offset];
+                beat[at as usize] = b;
+                downbeat[at as usize] = d;
             }
         }
     }

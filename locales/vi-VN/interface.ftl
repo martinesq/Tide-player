@@ -88,3 +88,7 @@ ui-custom-order = Đơn hàng tùy chỉnh
 ui-newest-first = Mới nhất đầu tiên
 ui-oldest-first = Cũ nhất đầu tiên
 ui-recent = Gần đây
+ui-loop-start = Bắt đầu lặp tại đây
+ui-loop-end = Kết thúc lặp tại đây
+ui-loop-stop = Dừng lặp
+ui-song-info = Thông tin bài hát

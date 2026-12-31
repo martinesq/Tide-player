@@ -53,3 +53,5 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = Trotzdem hinzufügen
 dialog-skip-duplicates = Duplikate überspringen
+dialog-no-credits = YouTube Music hat für diesen Titel keine Credits. Nur Songs haben sie, keine Videos.
+dialog-credits-failed = Die Credits konnten nicht geladen werden.

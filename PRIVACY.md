@@ -4,7 +4,8 @@ Tide has no accounts of its own and collects nothing about you. It only talks to
 
 - **YouTube Music and Google** (`music.youtube.com`, `youtube.com`, `youtubei.googleapis.com`, `googlevideo.com`, `googleusercontent.com`, `accounts.google.com`) for browsing, playback, likes, playlists, uploads and sign-in. Your sign-in cookie stays on your PC, in Credential Manager, Keychain or your keyring.
 - **SoundCloud** (`soundcloud.com`, `api-v2.soundcloud.com`, `sndcdn.com`), only when you use it, for sign-in, browsing, playback, comments and likes. Your sign-in stays on your PC.
-- **Better Lyrics** (`lyrics.api.dacubeking.com`, `unison.betterlyrics.org`) receives the song's YouTube ID, title, artist, album and length to find synced lyrics, and the lyric lines when you turn on translation or romanization.
+- **Better Lyrics** (`lyrics-api.boidu.dev`) and **BiniLyrics** (`lrc.red`) receive the song's title, artist and length to find synced lyrics.
+- **Unison** (`unison.betterlyrics.org`) receives the song's YouTube ID, title, artist, album and length to find synced lyrics, and the lyric lines when you turn on translation or romanization.
 - **LRCLIB** (`lrclib.net`) receives the song's title and artist, and for Spotify songs also the album and length, to find lyrics. **NetEase** (`music.163.com`) receives the title and artist too, only if you turn it on as a lyrics source; it's off by default.
 - **Google Translate** (`translate.googleapis.com`, `clients5.google.com`) receives lyric lines that Better Lyrics couldn't translate or romanize.
 - **SponsorBlock** (`sponsor.ajay.app`) receives the first four characters of a hash of the video's ID, to find non-music parts of music videos to skip. It never sees which video is playing.

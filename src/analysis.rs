@@ -528,7 +528,7 @@ pub mod tests {
                 let t = i as f64 / rate as f64;
                 let n = (t / beat) as usize;
                 let since = t - n as f64 * beat;
-                let accent = if n % 4 == 0 { 0.8 } else { 0.45 };
+                let accent = if n.is_multiple_of(4) { 0.8 } else { 0.45 };
                 // Drum and click tuned to C, so they don't argue with the chord's key.
                 let kick = (std::f64::consts::TAU * 65.41 * since).sin() * (-since * 30.0).exp() * accent;
                 let click = (std::f64::consts::TAU * 2093.0 * since).sin() * (-since * 120.0).exp() * 0.25;

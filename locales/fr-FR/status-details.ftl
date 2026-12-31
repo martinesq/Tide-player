@@ -55,3 +55,5 @@ discord-view-album = Aller à l’album
 status-kept-downloaded = Conservée téléchargée : les titres ajoutés à cette playlist sont aussi téléchargés
 status-not-kept-downloaded = N’est plus conservée téléchargée. Les titres déjà téléchargés restent
 status-resumed-at = Reprise là où vous vous étiez arrêté, à { $time }
+status-upload-duplicate = { $name } (déjà dans vos envois)
+status-picture-unreadable = Impossible de lire cette image. Essayez un JPEG, un PNG ou un WebP.

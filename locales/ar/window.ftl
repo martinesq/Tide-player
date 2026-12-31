@@ -51,3 +51,4 @@ palette-actions = الإجراءات
 palette-title = لوحة الأوامر
 palette-search = البحث في الصفحات والإعدادات وقوائم التشغيل والإجراءات
 palette-search-for = البحث عن «{ $query }»
+window-more-changes = +{ $count } تغييرات أخرى

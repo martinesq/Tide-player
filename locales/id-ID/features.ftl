@@ -31,3 +31,6 @@ comment-reply-count = Balasan ({ $count })
 comment-new-reply = Tambahkan balasan…
 comment-sign-in-reply = Masuk untuk membalas
 comment-post = Kirim
+comment-track-time = Waktu lagu
+comment-live = Langsung
+comment-live-tip = Komentar saat lagu mencapainya

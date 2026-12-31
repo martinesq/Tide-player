@@ -88,3 +88,7 @@ ui-custom-order = Kolejność własna
 ui-newest-first = Najnowsze najpierw
 ui-oldest-first = Najstarsze najpierw
 ui-recent = Ostatnie
+ui-loop-start = Zacznij pętlę tutaj
+ui-loop-end = Zakończ pętlę tutaj
+ui-loop-stop = Zatrzymaj pętlę
+ui-song-info = Informacje o utworze

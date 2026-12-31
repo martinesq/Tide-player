@@ -31,3 +31,6 @@ comment-reply-count = Ответы ({ $count })
 comment-new-reply = Добавить ответ…
 comment-sign-in-reply = Войдите, чтобы ответить
 comment-post = Отправить
+comment-track-time = Время трека
+comment-live = В эфире
+comment-live-tip = Комментарии по мере того, как трек до них доходит

@@ -31,3 +31,6 @@ comment-reply-count = Antwoorden ({ $count })
 comment-new-reply = Voeg een antwoord toe…
 comment-sign-in-reply = Log in om te antwoorden
 comment-post = Plaatsen
+comment-track-time = Tijd van het nummer
+comment-live = Live
+comment-live-tip = Reacties op het moment dat het nummer ze bereikt

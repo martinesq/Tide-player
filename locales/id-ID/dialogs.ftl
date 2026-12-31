@@ -35,7 +35,7 @@ dialog-no-collaborators = Belum ada yang bergabung.
 dialog-delete-playlist-body = “{ $title }” akan dihapus dari koleksi YouTube Music Anda. Tindakan ini tidak dapat dibatalkan.
 dialog-delete-upload-body = “{ $title }” akan dihapus dari unggahan YouTube Music Anda. Tindakan ini tidak dapat dibatalkan.
 dialog-download-count = Unduh ({ $count })
-dialog-edit-playlist = Edit playlist
+dialog-edit-playlist = Edit daftar putar
 dialog-picture = Gambar
 dialog-change-picture = Ubah gambar
 dialog-remove-picture = Hapus
@@ -51,3 +51,5 @@ dialog-add-duplicates-body = { $count ->
 }
 dialog-add-anyway = Tetap tambahkan
 dialog-skip-duplicates = Lewati duplikat
+dialog-no-credits = YouTube Music tidak punya kredit untuk ini. Hanya lagu yang punya, video tidak.
+dialog-credits-failed = Kredit tidak bisa dimuat.

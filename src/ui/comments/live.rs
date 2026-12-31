@@ -95,7 +95,7 @@ pub(super) fn show(app: &App, ui: &mut Ui, st: &mut State, acts: &mut Vec<Act>) 
     if let Some(Node::More { token, .. }) = root.last() {
         if pending.contains(token) {
             ui.ctx().request_repaint_after(Duration::from_millis(100));
-        } else if !failed.contains(token) && comments().filter_map(|c| c.at).last().is_none_or(|at| at < t + AHEAD) {
+        } else if !failed.contains(token) && comments().filter_map(|c| c.at).next_back().is_none_or(|at| at < t + AHEAD) {
             // shortcut: a page that failed isn't asked for again here (the order chips load
             // afresh); retry on a timer if it turns out to matter.
             acts.push(Act::Fetch(token.clone()));

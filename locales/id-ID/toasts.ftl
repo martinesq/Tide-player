@@ -51,3 +51,6 @@ recognize-play = Putar
 recognize-playlist = Tambah ke playlist
 recognize-cancel = Batal
 recognize-dismiss = Tutup
+cast-refused = tidak mulai memutar (jika berada dalam pasangan atau grup stereo, pilih itu saja)
+cast-unreachable = tidak dapat menjangkau komputer ini (firewall mungkin memblokirnya)
+cast-lost = Speaker Chromecast hilang

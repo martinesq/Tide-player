@@ -31,3 +31,7 @@ backend-channel-not-saved = チャンネルの選択を保存できませんで�
 status-another-channel = 別のチャンネル
 audio-no-device = 音声出力デバイスがありません
 audio-seek-failed = シークに失敗しました: { $error }
+backend-proxy-region = プロキシの接続元では YouTube Music を利用できません。別のプロキシまたはサーバーを試してください（設定 › ネットワーク）
+backend-signed-out = YouTube Music がこのセッションをサインアウトしました。もう一度サインインしてください
+backend-http-status = YouTube Music が HTTP { $status } を返しました
+backend-http-status-message = YouTube Music が HTTP { $status } を返しました: { $message }

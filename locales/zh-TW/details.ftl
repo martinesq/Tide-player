@@ -31,3 +31,7 @@ backend-channel-not-saved = 無法儲存頻道選擇
 status-another-channel = 另一個頻道
 audio-no-device = 沒有音訊輸出裝置
 audio-seek-failed = 跳轉失敗：{ $error }
+backend-proxy-region = 您的 Proxy 所在位置無法使用 YouTube Music。請嘗試其他 Proxy 或伺服器（設定 › 網路）
+backend-signed-out = YouTube Music 已登出此工作階段，請重新登入
+backend-http-status = YouTube Music 回傳 HTTP { $status }
+backend-http-status-message = YouTube Music 回傳 HTTP { $status }：{ $message }

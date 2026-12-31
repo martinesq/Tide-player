@@ -51,3 +51,4 @@ palette-actions = क्रियाएँ
 palette-title = कमांड पैलेट
 palette-search = पेज, सेटिंग्स, प्लेलिस्ट और क्रियाएं खोजें
 palette-search-for = “{ $query }” खोजें
+window-more-changes = और { $count } बदलाव

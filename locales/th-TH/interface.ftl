@@ -88,3 +88,7 @@ ui-custom-order = สั่งทำพิเศษ
 ui-newest-first = ใหม่ล่าสุดก่อน
 ui-oldest-first = เก่าแก่ที่สุดก่อน
 ui-recent = ล่าสุด
+ui-loop-start = เริ่มวนซ้ำที่นี่
+ui-loop-end = สิ้นสุดการวนซ้ำที่นี่
+ui-loop-stop = หยุดวนซ้ำ
+ui-song-info = ข้อมูลเพลง

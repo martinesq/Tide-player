@@ -123,3 +123,27 @@ transfer-progress-searching = Pesquisadas
 transfer-reviewing-doubtful = revisando casos incertos
 transfer-review-picked = Selecionada
 transfer-review-kept = Mantida
+transfer-liked-songs = Músicas curtidas
+transfer-step-what = O que copiar
+transfer-step-where = Para onde devem ir?
+transfer-step-new-playlist = Nova playlist do YouTube Music
+transfer-checking-liked = verificando músicas curtidas no Music
+transfer-waiting-for-likes = aguardando as curtidas alteradas no app terminarem
+transfer-error-read-library = Não foi possível ler sua biblioteca do Spotify: { $error }
+transfer-error-progress-saved = { $error }. Seu progresso está salvo; tente de novo para continuar de onde parou.
+transfer-error-account-changed = Interrompido: a conta ou o canal do YouTube Music mudou
+transfer-error-not-searched = { $count ->
+    [one] { $count } música não pôde ser pesquisada (sem conexão, ou o YouTube Music está limitando as solicitações)
+    *[other] { $count } músicas não puderam ser pesquisadas (sem conexão, ou o YouTube Music está limitando as solicitações)
+}
+transfer-error-none-found = Nenhuma das músicas foi encontrada no YouTube Music
+transfer-error-signed-out = O YouTube Music encerrou sua sessão; entre de novo e tente outra vez
+transfer-error-create = Falha ao criar a playlist
+transfer-error-add = Falha ao adicionar músicas à playlist
+transfer-error-read-liked = Falha ao ler suas músicas curtidas
+transfer-error-not-answering = Falha ao curtir as músicas: o YouTube Music parou de responder
+transfer-error-like = Falha ao curtir as músicas
+transfer-error-not-spotify-link = Isso não é um link de open.spotify.com
+transfer-error-not-playlist-link = Isso não é um link de playlist
+transfer-error-not-spotify-playlist = Isso não é um link de playlist do Spotify
+transfer-error-library-sign-in = O Spotify não retornou sua biblioteca; entre no Spotify de novo

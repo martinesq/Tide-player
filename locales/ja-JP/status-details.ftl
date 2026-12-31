@@ -43,3 +43,5 @@ discord-view-album = アルバムへ移動
 status-kept-downloaded = ダウンロードしたまま: このプレイリストに追加された曲もダウンロードされます
 status-not-kept-downloaded = ダウンロードしたままではなくなりました。ダウンロード済みの曲はそのままです
 status-resumed-at = 中断したところ、{ $time } から続けます
+status-upload-duplicate = { $name }（アップロード済みです）
+status-picture-unreadable = その画像は読み取れませんでした。JPEG、PNG、WebP を試してください。

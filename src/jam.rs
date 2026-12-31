@@ -233,13 +233,15 @@ fn tide_track(t: &Track) -> Value {
 }
 
 /// A song from another member of the room, who could send anything: only a YouTube video
-/// ID or a SoundCloud one (they end up in file names and addresses), and only pictures
-/// from their own image hosts over https (fetched, and handed to the media controls).
+/// ID, a SoundCloud one or a Spotify one (they end up in file names and addresses), and only
+/// pictures from their own image hosts over https (fetched, and handed to the media controls).
 fn peer_track(v: &Value) -> Option<Track> {
     let text = |v: &Value| v.as_str().unwrap_or_default().chars().take(300).collect::<String>();
     let id = v["id"].as_str()?;
     let sc = id.strip_prefix("sc:").is_some_and(|n| !n.is_empty() && n.len() <= 20 && n.bytes().all(|b| b.is_ascii_digit()));
-    if !sc && !is_video_id(id) {
+    // The same check as Spotify's own songs (`sp:` and a 22-character id).
+    let spotify = id.strip_prefix("sp:").is_some_and(|n| n.len() == 22 && n.bytes().all(|b| b.is_ascii_alphanumeric()));
+    if !sc && !spotify && !is_video_id(id) {
         return None;
     }
     let ids = &v["artistBrowseIds"];
@@ -295,12 +297,12 @@ pub fn is_video_id(id: &str) -> bool {
     id.len() == 11 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
-/// An https link to one of the hosts YouTube's or SoundCloud's pictures come from.
+/// An https link to one of the hosts YouTube's, SoundCloud's or Spotify's pictures come from.
 fn picture(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else { return false };
     let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
     let ours = |domain: &str| host == domain || host.strip_suffix(domain).is_some_and(|sub| sub.ends_with('.'));
-    host.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-') && ["ytimg.com", "googleusercontent.com", "ggpht.com", "sndcdn.com"].into_iter().any(ours)
+    host.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-') && ["ytimg.com", "googleusercontent.com", "ggpht.com", "sndcdn.com", "scdn.co"].into_iter().any(ours)
 }
 
 /// A `party:update` payload, as Tide's host sends it.
@@ -785,7 +787,9 @@ mod tests {
         .unwrap();
         assert_eq!((t.duration, t.thumbs.len(), t.video, t.artists[0].id.as_deref()), (Some(205), 1, false, Some("sc:user:9")));
         assert_eq!(peer_track(&tide_track(&song(A))), Some(song(A)));
-        for id in ["../../../../x", r"C:\Windows\x", r"\\host\share\x", "/tmp/poc-x", "sc:../x", "sc:", "short", ""] {
+        // A Spotify song from a guest, as Tide's own `sp:` id, is kept.
+        assert_eq!(peer_track(&json!({ "id": "sp:6UwmwaI4r2vydvOxzqTJc3", "title": "T" })).map(|t| t.id), Some("sp:6UwmwaI4r2vydvOxzqTJc3".to_owned()));
+        for id in ["../../../../x", r"C:\Windows\x", r"\\host\share\x", "/tmp/poc-x", "sc:../x", "sc:", "short", "", "sp:../x", "sp:short", "sp:now:Title"] {
             assert!(peer_track(&json!({ "id": id })).is_none(), "{id}");
         }
         for url in [r"file://\\host\share\a.jpg", "http://i.ytimg.com/a.jpg", "https://evil.example/a.jpg", "https://ytimg.com.evil.example/a.jpg", "https://evilsndcdn.com/a.jpg", "https://user@i.ytimg.com/a.jpg", "https://127.0.0.1/a.jpg"] {

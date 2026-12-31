@@ -123,3 +123,29 @@ transfer-progress-searching = Перевірено
 transfer-reviewing-doubtful = перевірка сумнівних збігів
 transfer-review-picked = Вибрано
 transfer-review-kept = Лишено
+transfer-liked-songs = Вподобані пісні
+transfer-step-what = Що скопіювати
+transfer-step-where = Куди їх перенести?
+transfer-step-new-playlist = Новий плейлист YouTube Music
+transfer-checking-liked = перевірка вподобаних пісень у Music
+transfer-waiting-for-likes = очікування завершення змін вподобань у застосунку
+transfer-error-read-library = Не вдалося прочитати медіатеку Spotify: { $error }
+transfer-error-progress-saved = { $error }. Прогрес збережено; спробуйте знову, щоб продовжити з місця зупинки.
+transfer-error-account-changed = Зупинено: обліковий запис або канал YouTube Music змінився
+transfer-error-not-searched = { $count ->
+    [one] Не вдалося знайти { $count } пісню (немає з'єднання або YouTube Music обмежує запити)
+    [few] Не вдалося знайти { $count } пісні (немає з'єднання або YouTube Music обмежує запити)
+    [many] Не вдалося знайти { $count } пісень (немає з'єднання або YouTube Music обмежує запити)
+    *[other] Не вдалося знайти { $count } пісні (немає з'єднання або YouTube Music обмежує запити)
+}
+transfer-error-none-found = Жодну з пісень не знайдено в YouTube Music
+transfer-error-signed-out = YouTube Music завершив ваш сеанс; увійдіть знову і повторіть спробу
+transfer-error-create = Не вдалося створити плейлист
+transfer-error-add = Не вдалося додати пісні до плейліста
+transfer-error-read-liked = Не вдалося прочитати вподобані пісні
+transfer-error-not-answering = Не вдалося поставити вподобання: YouTube Music перестав відповідати
+transfer-error-like = Не вдалося поставити вподобання
+transfer-error-not-spotify-link = Це не посилання open.spotify.com
+transfer-error-not-playlist-link = Це не посилання на плейлист
+transfer-error-not-spotify-playlist = Це не посилання на плейлист Spotify
+transfer-error-library-sign-in = Spotify не повернув медіатеку; увійдіть у Spotify знову

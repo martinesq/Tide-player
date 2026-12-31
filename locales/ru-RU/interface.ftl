@@ -88,3 +88,7 @@ ui-custom-order = Свой порядок
 ui-newest-first = Сначала новые
 ui-oldest-first = Сначала старые
 ui-recent = Недавние
+ui-loop-start = Начать повтор здесь
+ui-loop-end = Закончить повтор здесь
+ui-loop-stop = Остановить повтор
+ui-song-info = Сведения о треке

@@ -49,3 +49,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = फिर भी जोड़ें
 dialog-skip-duplicates = डुप्लिकेट छोड़ें
+dialog-search-playlists = अपनी प्लेलिस्ट में खोजें
+dialog-no-credits = YouTube Music पर इसके लिए क्रेडिट नहीं हैं। क्रेडिट केवल गानों के लिए होते हैं, वीडियो के लिए नहीं।
+dialog-credits-failed = क्रेडिट लोड नहीं हो सके।
+dialog-picture = चित्र
+dialog-change-picture = चित्र बदलें
+dialog-remove-picture = हटाएँ

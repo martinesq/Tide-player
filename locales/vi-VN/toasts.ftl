@@ -49,3 +49,6 @@ recognize-play = Phát
 recognize-playlist = Thêm vào danh sách phát
 recognize-cancel = Hủy
 recognize-dismiss = Đóng
+cast-refused = không bắt đầu phát (nếu nó nằm trong cặp hoặc nhóm âm thanh nổi, hãy chọn cặp hoặc nhóm đó)
+cast-unreachable = không kết nối được với máy tính này (có thể tường lửa đang chặn)
+cast-lost = Mất kết nối với loa Chromecast

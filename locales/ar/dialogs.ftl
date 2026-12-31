@@ -62,3 +62,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = أضف على أي حال
 dialog-skip-duplicates = تخطّ التكرارات
+dialog-search-playlists = ابحث في قوائم التشغيل الخاصة بك
+dialog-no-credits = لا توجد أرصدة (أسماء المشاركين) لهذا العنصر في YouTube Music. الأرصدة متوفرة للأغاني فقط، لا للفيديوهات.
+dialog-credits-failed = تعذّر تحميل الأرصدة.
+dialog-picture = الصورة
+dialog-change-picture = تغيير الصورة
+dialog-remove-picture = إزالة

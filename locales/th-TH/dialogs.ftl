@@ -48,3 +48,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = เพิ่มต่อไป
 dialog-skip-duplicates = ข้ามรายการซ้ำ
+dialog-search-playlists = ค้นหาในเพลย์ลิสต์ของคุณ
+dialog-no-credits = YouTube Music ไม่มีข้อมูลเครดิตสำหรับรายการนี้ มีเฉพาะเพลงเท่านั้น ไม่มีวิดีโอ
+dialog-credits-failed = โหลดเครดิตไม่สำเร็จ
+dialog-picture = รูปภาพ
+dialog-change-picture = เปลี่ยนรูปภาพ
+dialog-remove-picture = นำออก

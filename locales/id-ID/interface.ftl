@@ -91,3 +91,4 @@ ui-custom-order = Urutan khusus
 ui-newest-first = Terbaru lebih dahulu
 ui-oldest-first = Terlama lebih dahulu
 ui-recent = Baru-baru ini
+ui-song-info = Info lagu

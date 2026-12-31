@@ -123,3 +123,27 @@ transfer-progress-searching = Đã tìm kiếm
 transfer-reviewing-doubtful = kiểm tra những cái còn nghi ngờ
 transfer-review-picked = Đã chọn
 transfer-review-kept = Đã giữ
+transfer-liked-songs = Bài đã thích
+transfer-step-what = Chép gì
+transfer-step-where = Chuyển đến đâu?
+transfer-step-new-playlist = Danh sách phát YouTube Music mới
+transfer-checking-liked = đang kiểm tra bài đã thích trong Music
+transfer-waiting-for-likes = đang chờ các lượt thích được thay đổi trong ứng dụng hoàn tất
+transfer-error-read-library = Không đọc được thư viện Spotify của bạn: { $error }
+transfer-error-progress-saved = { $error }. Tiến trình đã được lưu; hãy thử lại để tiếp tục từ chỗ dừng.
+transfer-error-account-changed = Đã dừng: tài khoản hoặc kênh YouTube Music đã thay đổi
+transfer-error-not-searched = { $count ->
+    [one] Không tìm được { $count } bài (không có kết nối, hoặc YouTube Music đang giới hạn yêu cầu)
+    *[other] Không tìm được { $count } bài (không có kết nối, hoặc YouTube Music đang giới hạn yêu cầu)
+}
+transfer-error-none-found = Không tìm thấy bài nào trên YouTube Music
+transfer-error-signed-out = YouTube Music đã đăng xuất bạn; hãy đăng nhập lại và thử lần nữa
+transfer-error-create = Tạo danh sách phát thất bại
+transfer-error-add = Thêm bài vào danh sách phát thất bại
+transfer-error-read-liked = Đọc bài đã thích thất bại
+transfer-error-not-answering = Thích bài hát thất bại: YouTube Music đã ngừng phản hồi
+transfer-error-like = Thích bài hát thất bại
+transfer-error-not-spotify-link = Đây không phải liên kết open.spotify.com
+transfer-error-not-playlist-link = Đây không phải liên kết danh sách phát
+transfer-error-not-spotify-playlist = Đây không phải liên kết danh sách phát Spotify
+transfer-error-library-sign-in = Spotify không trả về thư viện của bạn; hãy đăng nhập lại Spotify

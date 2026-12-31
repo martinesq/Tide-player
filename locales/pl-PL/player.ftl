@@ -61,3 +61,19 @@ player-sleep-timer = Wyłącznik czasowy
 player-sleep-off = Wył.
 player-sleep-minutes = { $minutes } min
 player-sleep-song-end = Koniec utworu
+player-song-explicit = { $title }, Explicit
+player-related = Podobne
+player-loading-related = Ładowanie podobnych…
+player-no-related = Brak podobnych do tego utworu
+player-related-load-failed = Nie udało się załadować podobnej muzyki
+player-lyrics-original-retimed = Zsynchronizowane z oryginału
+player-lyrics-written-by = Tekst: { $name }
+player-lyrics-written-by-several = Tekst: { $names } i { $last }
+player-speed-pitch-details = { $name } · { $details }
+player-pitch-semitones = { $count ->
+    [one] { $pitch } półton
+    [few] { $pitch } półtony
+    [many] { $pitch } półtonów
+    *[other] { $pitch } półtonu
+}
+player-reverb-amount = Pogłos { $percent }%

@@ -185,6 +185,42 @@ pub fn logout() -> Result<(), SpotifyError> {
     }
 }
 
+/// The sign-in's lock file, held while one process of Tide refreshes it. The app and its
+/// player both start from the same saved sign-in; Spotify revokes a rotated refresh token
+/// that is used again, so the other process waits here and then takes the saved result.
+pub(crate) struct SessionTurn(PathBuf);
+
+impl SessionTurn {
+    /// Waits up to 15 seconds for the lock; a lock older than 30 seconds was left by a crash.
+    pub(crate) async fn take(session: &Path) -> Option<Self> {
+        let path = session.with_extension("lock");
+        let started = std::time::Instant::now();
+        loop {
+            match fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+                Ok(_) => return Some(Self(path)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let age = fs::metadata(&path).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+                    if age.is_some_and(|age| age > Duration::from_secs(30)) {
+                        let _ = fs::remove_file(&path);
+                        continue;
+                    }
+                    if started.elapsed() > Duration::from_secs(15) {
+                        return None;
+                    }
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+                Err(_) => return None,
+            }
+        }
+    }
+}
+
+impl Drop for SessionTurn {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
+
 /// Ignore late refresh replies after sign-out or switching accounts.
 pub(crate) fn persist_rotation(
     previous: &str,
@@ -409,6 +445,19 @@ pub async fn await_device_login(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_second_turn_waits_until_the_first_is_dropped() {
+        let dir = std::env::temp_dir().join(format!("tide-turn-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let session = dir.join("session.json");
+        let first = SessionTurn::take(&session).await.expect("first turn");
+        assert!(dir.join("session.lock").exists());
+        drop(first);
+        assert!(!dir.join("session.lock").exists());
+        assert!(SessionTurn::take(&session).await.is_some());
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn a_dropped_poll_does_not_end_pairing() {

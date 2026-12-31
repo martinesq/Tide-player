@@ -51,3 +51,7 @@ palette-actions = Hành động
 palette-title = Bảng lệnh
 palette-search = Trang tìm kiếm, cài đặt, danh sách phát và hành động
 palette-search-for = Tìm kiếm “{ $query }”
+window-more-changes = { $count ->
+    [one] + thêm { $count } thay đổi
+    *[other] + thêm { $count } thay đổi
+}

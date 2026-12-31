@@ -45,3 +45,4 @@ status-skipped-track = «{ $title }» saltato: { $reason }
 status-track-failed = Impossibile riprodurre «{ $title }»: { $reason }
 status-track-from-device = «{ $title }» ripreso dall’altro dispositivo. Premi Riproduci per continuare.
 status-track-disconnected = Connessione persa durante «{ $title }». Premi Riproduci per continuare.
+status-keeping-awake = Riproduzione musicale in corso

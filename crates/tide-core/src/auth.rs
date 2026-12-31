@@ -1,5 +1,5 @@
 use crate::error::SpotifyError;
-use crate::login::{load_stored_session, persist_rotation};
+use crate::login::{load_stored_session, persist_rotation, session_path, SessionTurn};
 use crate::util::{now_ms, percent_encode};
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine;
@@ -528,6 +528,16 @@ impl AuthSession {
             }
         }
         if !state.refresh_token.is_empty() {
+            let _turn = if self.inner.persist_standard { SessionTurn::take(&session_path()).await } else { None };
+            // Another process may have refreshed this sign-in while we waited: use its result.
+            if self.inner.persist_standard {
+                if let Some(saved) = load_stored_session().filter(|s| s.refresh_token != state.refresh_token && !s.refresh_token.is_empty()) {
+                    state.use_stored(saved);
+                    if state.is_fresh() {
+                        return Ok(state.access_token.clone());
+                    }
+                }
+            }
             let previous = state.refresh_token.clone();
             let refreshed = refresh_plain(&previous).await?;
             if let Some(new_refresh) = refreshed.new_refresh_token {

@@ -31,3 +31,6 @@ comment-reply-count = Respostas ({ $count })
 comment-new-reply = Adicione uma resposta…
 comment-sign-in-reply = Entre para responder
 comment-post = Publicar
+comment-track-time = Tempo da faixa
+comment-live = Ao vivo
+comment-live-tip = Comentários conforme a música os alcança

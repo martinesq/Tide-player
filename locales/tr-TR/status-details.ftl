@@ -49,3 +49,5 @@ discord-view-album = Albümü görüntüle
 status-kept-downloaded = İndirilmiş tut: bu çalma listesine eklenen şarkılar da indirilir
 status-not-kept-downloaded = Artık indirilmiş tutulmuyor. İndirilmiş şarkılar durur
 status-resumed-at = Kaldığınız yerden, { $time } konumundan
+status-upload-duplicate = { $name } (yüklemelerinizde zaten var)
+status-picture-unreadable = Bu resim okunamadı. JPEG, PNG veya WebP deneyin.

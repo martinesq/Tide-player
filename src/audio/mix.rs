@@ -113,7 +113,7 @@ impl Mix {
         let (t, length) = (self.at as f32 / self.rate, self.length as f32 / self.rate);
         let p = (t / length).min(1.0);
         let centre = (length * SWAP_AT).min(6.0);
-        let width = (length / 2.0).min(SWAP_SECONDS).max(0.05);
+        let width = (length / 2.0).clamp(0.05, SWAP_SECONDS);
         let swapped = smoothstep((t - centre + width / 2.0) / width) * FRAC_PI_2;
         self.bass = if self.incoming { swapped.sin() } else { swapped.cos() };
         if self.incoming {
@@ -149,7 +149,7 @@ impl Mix {
         if self.channel == self.state.len() {
             self.channel = 0;
             self.at += 1;
-            if self.at % STEP == 0 {
+            if self.at.is_multiple_of(STEP) {
                 self.update();
             }
         }

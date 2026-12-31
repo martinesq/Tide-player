@@ -123,3 +123,27 @@ transfer-progress-searching = Recherchés
 transfer-reviewing-doubtful = vérification des correspondances incertaines
 transfer-review-picked = Sélectionné
 transfer-review-kept = Conservé
+transfer-liked-songs = Titres aimés
+transfer-step-what = Quoi copier
+transfer-step-where = Où doivent-ils aller ?
+transfer-step-new-playlist = Nouvelle playlist YouTube Music
+transfer-checking-liked = vérification des titres aimés dans Music
+transfer-waiting-for-likes = attente de la fin des j'aime modifiés dans l'application
+transfer-error-read-library = Impossible de lire votre bibliothèque Spotify : { $error }
+transfer-error-progress-saved = { $error }. Votre progression est enregistrée ; réessayez pour reprendre là où ça s'est arrêté.
+transfer-error-account-changed = Arrêté : le compte ou la chaîne YouTube Music a changé
+transfer-error-not-searched = { $count ->
+    [one] { $count } titre n'a pas pu être recherché (pas de connexion, ou YouTube Music limite les requêtes)
+    *[other] { $count } titres n'ont pas pu être recherchés (pas de connexion, ou YouTube Music limite les requêtes)
+}
+transfer-error-none-found = Aucun des titres n'a été trouvé sur YouTube Music
+transfer-error-signed-out = YouTube Music vous a déconnecté ; reconnectez-vous et réessayez
+transfer-error-create = La création de la playlist a échoué
+transfer-error-add = L'ajout de titres à la playlist a échoué
+transfer-error-read-liked = La lecture de vos titres aimés dans Music a échoué
+transfer-error-not-answering = L'ajout des j'aime a échoué : YouTube Music ne répond plus
+transfer-error-like = L'ajout des j'aime a échoué
+transfer-error-not-spotify-link = Ce n'est pas un lien open.spotify.com
+transfer-error-not-playlist-link = Ce n'est pas un lien de playlist
+transfer-error-not-spotify-playlist = Ce n'est pas un lien de playlist Spotify
+transfer-error-library-sign-in = Spotify n'a pas renvoyé votre bibliothèque ; reconnectez-vous à Spotify

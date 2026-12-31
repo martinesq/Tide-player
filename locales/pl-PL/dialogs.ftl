@@ -57,3 +57,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = Dodaj mimo to
 dialog-skip-duplicates = Pomiń duplikaty
+dialog-search-playlists = Szukaj w swoich playlistach
+dialog-no-credits = YouTube Music nie ma informacji o autorach dla tego utworu. Mają je tylko utwory, nie wideo.
+dialog-credits-failed = Nie udało się załadować informacji o autorach.
+dialog-picture = Obraz
+dialog-change-picture = Zmień obraz
+dialog-remove-picture = Usuń

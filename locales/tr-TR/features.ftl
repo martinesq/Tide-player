@@ -31,3 +31,6 @@ comment-reply-count = Yanıtlar ({ $count })
 comment-new-reply = Bir yanıt ekleyin…
 comment-sign-in-reply = Yanıtlamak için oturum açın
 comment-post = Gönderi
+comment-track-time = Parça zamanı
+comment-live = Canlı
+comment-live-tip = Yorumlar, şarkıya ulaştıkça görünür

@@ -31,3 +31,6 @@ comment-reply-count = الردود ({ $count })
 comment-new-reply = أضف رداً…
 comment-sign-in-reply = سجّل الدخول للرد
 comment-post = نشر
+comment-track-time = وقت المقطع
+comment-live = مباشر
+comment-live-tip = التعليقات كما تصل إليها الأغنية

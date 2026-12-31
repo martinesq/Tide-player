@@ -55,3 +55,5 @@ discord-view-album = Ir para o álbum
 status-kept-downloaded = Mantida transferida: as músicas adicionadas a esta lista também são transferidas
 status-not-kept-downloaded = Já não está mantida transferida. As músicas já transferidas ficam
 status-resumed-at = A continuar de onde paraste, em { $time }
+status-upload-duplicate = { $name } (já está nos seus envios)
+status-picture-unreadable = Não foi possível ler essa imagem. Experimente JPEG, PNG ou WebP.

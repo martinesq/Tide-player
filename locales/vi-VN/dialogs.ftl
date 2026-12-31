@@ -48,3 +48,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = Vẫn thêm
 dialog-skip-duplicates = Bỏ qua bản trùng
+dialog-search-playlists = Tìm trong danh sách phát của bạn
+dialog-no-credits = YouTube Music không có thông tin ghi công cho bài này. Chỉ bài hát có, video thì không.
+dialog-credits-failed = Không tải được thông tin ghi công.
+dialog-picture = Hình ảnh
+dialog-change-picture = Đổi hình ảnh
+dialog-remove-picture = Gỡ

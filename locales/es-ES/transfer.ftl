@@ -123,3 +123,27 @@ transfer-progress-searching = Buscadas
 transfer-reviewing-doubtful = revisando las dudosas
 transfer-review-picked = Elegida
 transfer-review-kept = Conservada
+transfer-liked-songs = Me gusta
+transfer-step-what = Qué copiar
+transfer-step-where = ¿Adónde tienen que ir?
+transfer-step-new-playlist = Nueva playlist de YouTube Music
+transfer-checking-liked = revisando Me gusta de Music
+transfer-waiting-for-likes = esperando a que terminen los me gusta que se están cambiando en la app
+transfer-error-read-library = No se pudo leer tu biblioteca de Spotify: { $error }
+transfer-error-progress-saved = { $error }. Tu avance quedó guardado; probá de nuevo para seguir desde donde se detuvo.
+transfer-error-account-changed = Detenido: cambió la cuenta o el canal de YouTube Music
+transfer-error-not-searched = { $count ->
+    [one] No se pudo buscar { $count } canción (sin conexión, o YouTube Music está limitando las solicitudes)
+    *[other] No se pudieron buscar { $count } canciones (sin conexión, o YouTube Music está limitando las solicitudes)
+}
+transfer-error-none-found = No se encontró ninguna de las canciones en YouTube Music
+transfer-error-signed-out = YouTube Music cerró tu sesión; iniciá sesión de nuevo y probá otra vez
+transfer-error-create = No se pudo crear la playlist
+transfer-error-add = No se pudieron agregar canciones a la playlist
+transfer-error-read-liked = No se pudo leer tu Me gusta de Music
+transfer-error-not-answering = No se pudieron dar me gusta a las canciones: YouTube Music dejó de responder
+transfer-error-like = No se pudieron dar me gusta a las canciones
+transfer-error-not-spotify-link = Ese no es un enlace de open.spotify.com
+transfer-error-not-playlist-link = Ese no es un enlace de playlist
+transfer-error-not-spotify-playlist = Ese no es un enlace de playlist de Spotify
+transfer-error-library-sign-in = Spotify no devolvió tu biblioteca; volvé a iniciar sesión en Spotify

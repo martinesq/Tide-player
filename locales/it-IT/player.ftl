@@ -61,3 +61,17 @@ player-sleep-timer = Timer di spegnimento
 player-sleep-off = Disattivato
 player-sleep-minutes = { $minutes } min
 player-sleep-song-end = Fine del brano
+player-song-explicit = { $title }, Esplicito
+player-related = Simili
+player-loading-related = Caricamento dei simili…
+player-no-related = Nessun brano simile a questo
+player-related-load-failed = Impossibile caricare la musica simile
+player-lyrics-original-retimed = Sincronizzato dall'originale
+player-lyrics-written-by = Testo di { $name }
+player-lyrics-written-by-several = Testo di { $names } e { $last }
+player-speed-pitch-details = { $name } · { $details }
+player-pitch-semitones = { $count ->
+    [one] { $pitch } semitono
+    *[other] { $pitch } semitoni
+}
+player-reverb-amount = Riverbero { $percent }%

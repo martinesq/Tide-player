@@ -49,3 +49,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = Aggiungi comunque
 dialog-skip-duplicates = Salta i duplicati
+dialog-search-playlists = Cerca nelle tue playlist
+dialog-no-credits = YouTube Music non ha i crediti per questo. Li hanno solo i brani, non i video.
+dialog-credits-failed = Impossibile caricare i crediti.
+dialog-picture = Immagine
+dialog-change-picture = Cambia immagine
+dialog-remove-picture = Rimuovi

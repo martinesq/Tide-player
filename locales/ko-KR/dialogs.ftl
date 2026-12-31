@@ -48,3 +48,9 @@ dialog-add-duplicates-body =
     }
 dialog-add-anyway = 그래도 추가
 dialog-skip-duplicates = 중복 건너뛰기
+dialog-search-playlists = 재생목록 검색
+dialog-no-credits = YouTube Music에 이 항목의 크레딧이 없습니다. 크레딧은 곡에만 있고 동영상에는 없습니다.
+dialog-credits-failed = 크레딧을 불러올 수 없습니다.
+dialog-picture = 사진
+dialog-change-picture = 사진 변경
+dialog-remove-picture = 제거

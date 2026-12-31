@@ -88,3 +88,7 @@ ui-custom-order = カスタム順
 ui-newest-first = 新しい順
 ui-oldest-first = 古い順
 ui-recent = 最近
+ui-loop-start = ここからループを開始
+ui-loop-end = ここでループを終了
+ui-loop-stop = ループを停止
+ui-song-info = 曲の情報

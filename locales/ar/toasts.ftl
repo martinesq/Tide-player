@@ -63,3 +63,6 @@ recognize-play = تشغيل
 recognize-playlist = إضافة إلى قائمة التشغيل
 recognize-cancel = إلغاء
 recognize-dismiss = تجاهل
+cast-refused = لا يبدأ التشغيل (إذا كان ضمن زوج أو مجموعة ستيريو، فاختره بدلًا منه)
+cast-unreachable = تعذّر الوصول إلى هذا الكمبيوتر (ربما يحجبه جدار الحماية)
+cast-lost = فُقد الاتصال بمكبر صوت Chromecast

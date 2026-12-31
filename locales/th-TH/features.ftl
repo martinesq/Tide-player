@@ -31,3 +31,6 @@ comment-reply-count = ตอบกลับ ({ $count })
 comment-new-reply = เพิ่มการตอบกลับ...
 comment-sign-in-reply = ลงชื่อเข้าใช้เพื่อตอบกลับ
 comment-post = โพสต์
+comment-track-time = เวลาของเพลง
+comment-live = สด
+comment-live-tip = แสดงความคิดเห็นเมื่อเพลงเล่นถึงจุดนั้น

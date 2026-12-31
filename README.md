@@ -13,7 +13,7 @@
 <img src="screenshots/home.png" alt="Tide's Home" width="800">
 </div>
 
-Tide 5 is written in Rust: one window, with no Electron. WebView2 is used only to sign in to YouTube Music and SoundCloud, to play SoundCloud's protected tracks and to get some lyrics. Spotify uses no web player: Tide plays it with its own engine. Tide is unofficial and is not affiliated with or endorsed by YouTube, Google, SoundCloud or Spotify.
+Tide 5 is written in Rust: one window, with no Electron. WebView2 is used only to sign in to YouTube Music and SoundCloud and to play SoundCloud's protected tracks. Spotify uses no web player: Tide plays it with its own engine. Tide is unofficial and is not affiliated with or endorsed by YouTube, Google, SoundCloud or Spotify.
 
 ## Features
 

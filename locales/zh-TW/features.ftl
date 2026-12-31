@@ -31,3 +31,6 @@ comment-reply-count = 回覆({ $count })
 comment-new-reply = 新增回應...
 comment-sign-in-reply = 登入後回复
 comment-post = 帖子
+comment-track-time = 歌曲時間
+comment-live = 直播
+comment-live-tip = 留言會隨歌曲播放到相應時間顯示

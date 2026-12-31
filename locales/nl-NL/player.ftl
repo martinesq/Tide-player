@@ -61,3 +61,17 @@ player-sleep-timer = Slaaptimer
 player-sleep-off = Uit
 player-sleep-minutes = { $minutes } min
 player-sleep-song-end = Einde van het nummer
+player-song-explicit = { $title }, Expliciet
+player-related = Gerelateerd
+player-loading-related = Gerelateerde laden…
+player-no-related = Niets gerelateerd aan dit nummer
+player-related-load-failed = Gerelateerde muziek kon niet worden geladen
+player-lyrics-original-retimed = Getimed vanuit het origineel
+player-lyrics-written-by = Geschreven door { $name }
+player-lyrics-written-by-several = Geschreven door { $names } en { $last }
+player-speed-pitch-details = { $name } · { $details }
+player-pitch-semitones = { $count ->
+    [one] { $pitch } halve toon
+    *[other] { $pitch } halve tonen
+}
+player-reverb-amount = Galm { $percent }%

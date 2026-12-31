@@ -88,3 +88,7 @@ ui-custom-order = Eigen volgorde
 ui-newest-first = Nieuwste eerst
 ui-oldest-first = Oudste eerst
 ui-recent = Recent
+ui-loop-start = Loop hier beginnen
+ui-loop-end = Loop hier eindigen
+ui-loop-stop = Loop stoppen
+ui-song-info = Nummerinformatie

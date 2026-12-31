@@ -88,3 +88,7 @@ ui-custom-order = Ordre personnalisé
 ui-newest-first = Plus récents d’abord
 ui-oldest-first = Plus anciens d’abord
 ui-recent = Récents
+ui-loop-start = Démarrer la boucle ici
+ui-loop-end = Terminer la boucle ici
+ui-loop-stop = Arrêter la boucle
+ui-song-info = Infos sur le titre

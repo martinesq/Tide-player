@@ -55,3 +55,6 @@ recognize-play = Afspelen
 recognize-playlist = Toevoegen aan afspeellijst
 recognize-cancel = Annuleren
 recognize-dismiss = Sluiten
+cast-refused = begint niet met afspelen (als het deel uitmaakt van een stereopaar of groep, kies dan die)
+cast-unreachable = kon deze computer niet bereiken (een firewall blokkeert het mogelijk)
+cast-lost = De Chromecast-speaker is kwijt

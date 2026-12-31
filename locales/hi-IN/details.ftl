@@ -31,3 +31,7 @@ backend-channel-not-saved = चैनल का चुनाव सहेज न
 status-another-channel = दूसरा चैनल
 audio-no-device = कोई ऑडियो आउटपुट डिवाइस नहीं
 audio-seek-failed = सीक विफल: { $error }
+backend-proxy-region = जहाँ से आपका प्रॉक्सी जुड़ता है, वहाँ YouTube Music उपलब्ध नहीं है। कोई और प्रॉक्सी या सर्वर आज़माएँ (सेटिंग › नेटवर्क)
+backend-signed-out = YouTube Music ने इस सत्र से साइन आउट कर दिया है; फिर से साइन इन करें
+backend-http-status = YouTube Music ने HTTP { $status } लौटाया
+backend-http-status-message = YouTube Music ने HTTP { $status } लौटाया: { $message }

@@ -51,3 +51,7 @@ palette-actions = Eylemler
 palette-title = Komut paleti
 palette-search = Sayfalarda, ayarlarda, oynatma listelerinde ve işlemlerde arama yapın
 palette-search-for = “{ $query }”yi arayın
+window-more-changes = { $count ->
+    [one] + { $count } değişiklik daha
+    *[other] + { $count } değişiklik daha
+}

@@ -51,3 +51,7 @@ palette-actions = Ações
 palette-title = Paleta de comandos
 palette-search = Buscar páginas, configurações, playlists e ações
 palette-search-for = Buscar “{ $query }”
+window-more-changes = { $count ->
+    [one] + { $count } alteração a mais
+    *[other] + { $count } alterações a mais
+}

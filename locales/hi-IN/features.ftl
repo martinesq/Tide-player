@@ -31,3 +31,6 @@ comment-reply-count = उत्तर ({ $count })
 comment-new-reply = एक उत्तर जोड़ें...
 comment-sign-in-reply = उत्तर देने के लिए साइन इन करें
 comment-post = पोस्ट
+comment-track-time = गाने का समय
+comment-live = लाइव
+comment-live-tip = टिप्पणियाँ गाने के उस हिस्से पर दिखेंगी

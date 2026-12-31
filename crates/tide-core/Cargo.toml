@@ -11,7 +11,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 quick-xml = "0.41"
 reqwest = { version = "0.12", features = ["json", "socks"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "net"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "net", "time"] }
 base64 = "0.22"
 ring = "0.17"
 flate2 = { version = "1", features = ["zlib-rs"] }

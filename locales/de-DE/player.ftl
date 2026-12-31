@@ -64,3 +64,14 @@ player-sleep-timer = Sleep-Timer
 player-sleep-off = Aus
 player-sleep-minutes = { $minutes } Min.
 player-sleep-song-end = Ende des Songs
+player-related = Ähnliche
+player-loading-related = Ähnliche werden geladen…
+player-no-related = Nichts Ähnliches zu diesem Song
+player-related-load-failed = Ähnliche Musik konnte nicht geladen werden
+player-lyrics-original-retimed = Vom Original übernommen
+player-speed-pitch-details = { $name } · { $details }
+player-pitch-semitones = { $count ->
+    [one] { $pitch } Halbton
+    *[other] { $pitch } Halbtöne
+}
+player-reverb-amount = Hall { $percent } %
