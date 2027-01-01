@@ -37,11 +37,9 @@ pub fn nav_items(mode: Mode) -> Vec<(char, &'static str, Page)> {
 
 impl App {
     pub(super) fn set_source(&mut self, mode: Mode) {
-        let from = soundcloud::mode();
+        // The queue and its song stay as they are, playing or paused: one for every source.
         soundcloud::set_mode(mode);
-        self.swap_queue(from, mode);
-        // Spotify's player stays while its song is on (what was loaded always does). Asked after
-        // the swap, which a paused song doesn't come through.
+        // Spotify's player stays while its song is on (what was loaded always does).
         if matches!(mode, Mode::Ytm | Mode::Sc) && !self.current().is_some_and(|t| crate::spotify_native::is_id(&t.id)) {
             self.spotify.stop();
         }

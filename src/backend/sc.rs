@@ -339,13 +339,3 @@ impl Backend {
         Ok(ResolvedStream { media: stream::Media::Feed(url), starts: None, size, duration_ms, user_agent: soundcloud::UA.to_owned(), loudness_db: None, opus: false })
     }
 }
-
-/// The player on a protected track closes, at once: a start made after this keeps its own.
-pub(super) fn retire() {
-    TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// The player made ready ahead closes.
-pub(super) async fn cool() {
-    *WARM.lock().await = None;
-}

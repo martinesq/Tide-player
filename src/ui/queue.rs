@@ -121,21 +121,6 @@ impl Queue {
         self.unshuffled.is_some()
     }
 
-    /// The source changed: `other` (its queue, set aside before; `None`: it has none yet)
-    /// takes this one's place, which is given back. Repeat and hiding explicit songs are
-    /// settings of the app, and stay as they are.
-    pub fn swap(&mut self, other: Option<Queue>) -> Queue {
-        let mut next = other.unwrap_or_else(|| {
-            let mut empty = Queue::new(self.repeat);
-            empty.unshuffled = self.shuffled().then(Vec::new);
-            empty
-        });
-        next.repeat = self.repeat;
-        next.hide_explicit = self.hide_explicit;
-        next.drop_explicit();
-        std::mem::replace(self, next)
-    }
-
     /// Shuffle off, leaving the songs as they are.
     pub fn clear_shuffle(&mut self) {
         self.unshuffled = None;
@@ -653,23 +638,6 @@ impl Queue {
 #[cfg(test)]
 mod tests {
     use super::{Queue, QueueFill, Repeat, Track};
-
-    #[test]
-    fn each_source_gets_its_own_queue_back() {
-        let ids = |q: &Queue| q.entries.iter().map(|e| e.track.id.clone()).collect::<Vec<_>>();
-        let mut q = Queue::new(Repeat::Off);
-        q.replace(vec![track("a"), Track { explicit: true, ..track("x") }, track("b")], 2, None);
-        // A source with none yet starts empty.
-        let yt = q.swap(None);
-        assert!(q.entries.is_empty() && q.index.is_none());
-        q.replace(vec![track("sc:1")], 0, None);
-        // The app's settings changed meanwhile: the queue coming back takes them.
-        q.repeat = Repeat::All;
-        q.hide_explicit = true;
-        let sc = q.swap(Some(yt));
-        assert_eq!((ids(&q), q.index, q.repeat == Repeat::All), (vec!["a".to_owned(), "b".to_owned()], Some(1), true));
-        assert_eq!(ids(&sc), ["sc:1"]);
-    }
 
     #[test]
     fn autoplay_and_added_songs_arent_what_the_queue_was_started_from() {

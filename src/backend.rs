@@ -1303,13 +1303,6 @@ impl Backend {
         self.rt.spawn(f);
     }
 
-    /// Closes SoundCloud's hidden players (their memory): the one on a song now set aside,
-    /// and the one made ready for the next. Playing that song again starts another.
-    pub fn release_protected(&self) {
-        sc::retire();
-        self.spawn(sc::cool());
-    }
-
     pub fn wake(&self) {
         (self.wake)()
     }

@@ -128,17 +128,15 @@ fn mark(painter: &egui::Painter, c: Pos2, r: f32, color: Color32) {
 }
 
 impl App {
-    /// What a client was last playing.
-    fn left_playing(&self, mode: Mode) -> Option<String> {
-        // Spotify's song sits in the queue of the client on show.
-        if mode == Mode::Spotify {
-            return self.queue.current().filter(|t| crate::spotify_native::is_id(&t.id)).map(|t| t.title.clone());
-        }
-        let track = match mode == soundcloud::mode() {
-            true => self.queue.current(),
-            false => self.aside.get(&mode).and_then(|(queue, _)| queue.current()),
+    /// The song Tide is on, under the client it's from (and the Mix, while that's on show).
+    fn song_from(&self, mode: Mode) -> Option<String> {
+        let track = self.queue.current()?;
+        let from = match track.id.as_str() {
+            id if crate::spotify_native::is_id(id) => Mode::Spotify,
+            id if soundcloud::is_id(id) => Mode::Sc,
+            _ => Mode::Ytm,
         };
-        track.map(|t| t.title.clone())
+        (mode == from || mode == Mode::All && soundcloud::mode() == mode).then(|| track.title.clone())
     }
 
     fn pick_client(&mut self, mode: Mode) {
@@ -206,7 +204,7 @@ fn disc(app: &mut App, ui: &mut Ui, center: Pos2) {
             let angle = turned(ui, r.id.with("spin"), animate && r.hovered());
             record(ui.painter(), c, size, angle, m);
             ui.painter().text(pos2(c.x, area.top() + 122.0), Align2::CENTER_CENTER, m.label(), theme::bold(14.0), if on { color(m) } else { theme::text() });
-            let was = app.left_playing(m).unwrap_or_else(|| crate::tr!("clients-nothing-playing").into());
+            let was = app.song_from(m).unwrap_or_else(|| crate::tr!("clients-nothing-playing").into());
             let mut job = egui::text::LayoutJob::simple_singleline(was, theme::regular(11.5), theme::text_dim());
             job.wrap = egui::text::TextWrapping::truncate_at_width(132.0);
             let galley = ui.painter().layout_job(job);

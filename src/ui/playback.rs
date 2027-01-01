@@ -332,43 +332,6 @@ impl App {
         self.toast(crate::tr!("status-track-from-device", title = track.title.as_str()));
     }
 
-    /// Each source keeps its own queue while the app runs, as in Tide: switching with
-    /// nothing playing puts `from`'s aside and brings `to`'s back (paused at its song's
-    /// start), or none. While something plays, it and its queue stay. Only the queue on
-    /// show is saved for the next launch.
-    pub(super) fn swap_queue(&mut self, from: Mode, to: Mode) {
-        if self.playing() || self.buffering || self.jam.active() {
-            return;
-        }
-        self.note_where_left();
-        self.left_from = None;
-        // The paused song's audio goes, and what was asked for on the old queue's behalf.
-        self.clear_staged();
-        self.generation = self.alloc_generation();
-        self.audio.status.wanted_gen.store(self.generation, Ordering::Relaxed);
-        self.audio.send(AudioCmd::Stop);
-        self.backend.release_protected();
-        (self.radio_pending, self.smart_seed) = (None, None);
-        let (queue, source) = self.aside.remove(&to).map_or((None, None), |(q, s)| (Some(q), s));
-        let old = (self.queue.swap(queue), std::mem::replace(&mut self.queue_source, source));
-        self.aside.insert(from, old);
-        // Its Undo can't bring songs back into another source's queue.
-        if matches!(self.undo, Some(super::undo::Undo::Queue(_))) {
-            (self.undo, self.toast) = (None, None);
-        }
-        (self.playing_as, self.lyrics, self.lyrics_extras, self.extras_asked, self.segments) = (None, None, None, None, None);
-        self.lyric_view.reset();
-        (self.ended, self.seek_drag) = (false, None);
-        match self.current().cloned() {
-            Some(track) => self.hold_at_start(&track),
-            None => {
-                self.resume_at = None;
-                self.audio.status.duration_ms.store(0, Ordering::Relaxed);
-                self.audio.status.position_ms.store(0, Ordering::Relaxed);
-            }
-        }
-    }
-
     /// `track` (the current one) waits at its start, paused, without loading audio: Play
     /// starts it as a new play.
     fn hold_at_start(&mut self, track: &Track) {

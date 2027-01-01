@@ -659,8 +659,6 @@ pub struct App {
     /// does a long one pick up where it was left.
     picked: bool,
     queue: Queue,
-    /// The other sources' queues, with what each was started from (see `swap_queue`).
-    aside: HashMap<crate::soundcloud::Mode, (Queue, Option<Target>)>,
     generation: u64,
     /// Monotonic counter for assigning play and staged-gapless generation numbers without collisions.
     gen_counter: u64,
@@ -1234,7 +1232,6 @@ impl App {
             resume: get("resume_points").and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default(),
             left_from: None,
             picked: false,
-            aside: HashMap::new(),
             queue: Queue::new(match get("repeat").as_deref() {
                 Some("all") => Repeat::All,
                 Some("one") => Repeat::One,
@@ -2795,9 +2792,6 @@ impl eframe::App for App {
         let test_run = std::env::var_os("YTM_BACKGROUND").is_some() && std::env::var_os("YTM_SAVE_SESSION").is_none();
         if let Some(s) = self.session_json().filter(|_| !test_run) {
             storage.set_string(SESSION_KEY, s);
-        } else if !test_run && !self.aside.is_empty() && self.queue.index.is_none() {
-            // Left on a source with no queue: the other source's isn't this one's to reopen with.
-            storage.set_string(SESSION_KEY, String::new());
         }
         if !test_run {
             self.note_where_left();

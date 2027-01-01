@@ -425,11 +425,6 @@ impl App {
             Some(super::undo::Undo::Queue(saved)) => Some(saved),
             _ => None,
         };
-        // A queue set aside with its source goes on filling.
-        for (queue, source) in self.aside.values_mut() {
-            let playing_it = matches!(source, Some(Target::Playlist(p)) if p == id);
-            queue.fill_from(id, load, tracks.clone(), more, playing_it);
-        }
         let Some(filled) = self.queue.fill_saved(saved, id, load, tracks, more, playing_it) else { return };
         if filled.ran_out {
             self.next();

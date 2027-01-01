@@ -17,7 +17,7 @@ Tide 5 is written in Rust: one window, with no Electron. WebView2 is used only t
 
 ## Features
 
-* YouTube Music, SoundCloud and Spotify, each with its own queue, or all at once in Tide Mix
+* YouTube Music, SoundCloud and Spotify, or all at once in Tide Mix; the song and its queue stay as you go from one to another
 * Spotify: your library, search, likes, playlists and synced lyrics
 * Best Mix queue sorting and beat-matched smart crossfade, analysed on your computer
 * Listening parties, Tide Connect (control from your phone)

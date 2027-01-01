@@ -211,7 +211,9 @@ fn load(path: &Path) -> anyhow::Result<(Runtime, Context)> {
     rt.set_max_stack_size(64 << 20);
     watchdog(&rt);
     let ctx = Context::full(&rt)?;
-    let cached = path.with_extension("qbc");
+    // Bytecode is only for the QuickJS that wrote it, which doesn't check it: change the
+    // name with each new version of rquickjs.
+    let cached = path.with_extension("qbc15");
     let fresh = match std::fs::read(&cached) {
         Ok(bc) => ctx.with(|ctx| run_bytecode(&ctx, &bc)).inspect_err(|e| log::info!("jsc: cached bytecode unusable ({e:#}); recompiling")).is_err(),
         Err(_) => true,
@@ -311,6 +313,23 @@ mod tests {
         assert_eq!(player_id(r"var a='https:\/\/www.youtube.com\/s\/player\/5203c085\/www-widgetapi.vflset'").as_deref(), Some("5203c085"));
         assert_eq!(signature_timestamp("x={a:1,signatureTimestamp:20732,b:2}"), Some(20732));
         assert_eq!(signature_timestamp("sts:123,sts:20733"), Some(20733));
+    }
+
+    /// `cargo test -- --ignored solves_youtubes_player --nocapture`
+    #[tokio::test]
+    #[ignore = "downloads YouTube's player"]
+    async fn solves_youtubes_player() {
+        let dir = std::env::temp_dir().join(format!("tide-solver-live-{}", std::process::id()));
+        let (http, n) = (reqwest::Client::new(), "ZdZIqFPQK-Ty8wId");
+        let first = Solver::new(&dir);
+        let player = first.player(&http).await.unwrap();
+        let (fresh, sig) = first.solve(&player, Some(n.into()), Some("0123456789".repeat(11))).await.unwrap();
+        // Another worker: this one runs the bytecode the first wrote.
+        let (cached, _) = Solver::new(&dir).solve(&player, Some(n.into()), None).await.unwrap();
+        println!("player {}: n {fresh:?}, sig {sig:?}", player.id);
+        assert!(fresh.as_deref().is_some_and(|f| !f.is_empty() && f != n) && sig.is_some_and(|s| !s.is_empty()));
+        assert_eq!(fresh, cached);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A solve that fails says which player version it was, for the log.

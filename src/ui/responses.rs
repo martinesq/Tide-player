@@ -1011,9 +1011,6 @@ impl App {
             if self.queue.fill.as_ref().is_some_and(|f| f.id == id) {
                 self.queue.fill = None;
             }
-            for (queue, _) in self.aside.values_mut() {
-                queue.fill.take_if(|f| f.id == id);
-            }
             self.leave_playlist(&id);
             self.forget_offline_playlist(&id);
         } else {
@@ -1126,9 +1123,6 @@ impl App {
         // What the queue was started from was the last account's: its Liked Music isn't
         // this one's, which has the same id.
         self.queue_source = None;
-        for (queue, source) in self.aside.values_mut() {
-            (queue.fill, *source) = (None, None);
-        }
         self.play_pending = None;
         (self.link_pending, self.link_preview) = (None, None);
         if self.page_list().is_some() || matches!(self.page, Page::Artist(_)) {

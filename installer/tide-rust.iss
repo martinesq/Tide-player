@@ -9,7 +9,7 @@
 
 #define AppName "Tide"
 #ifndef AppVersion
-  #define AppVersion "5.2.3"
+  #define AppVersion "5.2.4"
 #endif
 #define AppExe "tide-rust.exe"
 #ifdef Arm64
